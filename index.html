@@ -23,6 +23,7 @@
   <link rel="stylesheet" href="./styles/layout.css" />
   <link rel="stylesheet" href="./styles/health.css" />
   <link rel="stylesheet" href="./styles/kakebo.css" />
+  <link rel="stylesheet" href="./styles/planning.css" />
 </head>
 <body>
   <!-- SWITCHER WORKSPACE SUPERIORE (visibile su PC >= 1024px) -->
@@ -32,18 +33,28 @@
         <span>◷</span>
         <span>Agenda</span>
       </button>
-      <button type="button" class="workspace-tab-btn" data-workspace-tab="health">
-        <span>💧</span>
-        <span>Salute &amp; Macros</span>
+      <button type="button" class="workspace-tab-btn" data-workspace-tab="planning">
+        <span>◎</span>
+        <span>Piani</span>
       </button>
       <button type="button" class="workspace-tab-btn" data-workspace-tab="kakebo">
         <span>€</span>
         <span>Kakebo &amp; PAC</span>
       </button>
+      <button type="button" class="workspace-tab-btn" data-workspace-tab="health">
+        <span>💧</span>
+        <span>Salute &amp; Macros</span>
+      </button>
     </nav>
   </header>
 
   <div class="app-shell workspace-view" id="workspace-agenda" data-workspace="agenda">
+    <!-- Sub-navigazione compatta su mobile per Timeline / Strumenti / Stats -->
+    <div class="agenda-mobile-subtabs" id="agenda-subtabs" role="tablist">
+      <button type="button" class="agenda-subtab-btn agenda-subtab-btn--active" data-agenda-subtab="day">Timeline</button>
+      <button type="button" class="agenda-subtab-btn" data-agenda-subtab="tools">Quick &amp; Template</button>
+      <button type="button" class="agenda-subtab-btn" data-agenda-subtab="stats">Stats &amp; Review</button>
+    </div>
     <!-- COLONNA PRINCIPALE: Header Giornaliero + Timeline 05:00-23:00 -->
     <main class="day-column" data-panel="day">
       <header class="day-header" aria-label="Riepilogo giornaliero">
@@ -415,23 +426,48 @@
     </aside>
   </div>
 
-  <!-- BARRA DI NAVIGAZIONE INFERIORE (solo Mobile / iPhone, 5 tab comodi >= 44px) -->
+  <!-- ===================================================================== -->
+  <!-- WORKSPACE PIANI: SETTIMANALE · MENSILE · TRIMESTRALE · ANNUALE        -->
+  <!-- ===================================================================== -->
+  <div class="planning-shell workspace-view" id="workspace-planning" data-workspace="planning" hidden>
+    <!-- Bussola Strategica 4 Orizzonti -->
+    <section class="horizon-compass" id="planning-compass" aria-label="Bussola 4 orizzonti"></section>
+
+    <!-- Header periodo selezionato -->
+    <div class="health-day-bar">
+      <div class="date-heading">
+        <span class="date-kicker" id="planning-horizon-kicker">PIANIFICAZIONE SETTIMANALE</span>
+        <h2 class="date-title" id="planning-period-title">—</h2>
+      </div>
+      <div class="date-nav">
+        <button type="button" class="btn" id="btn-plan-prev" aria-label="Periodo precedente">‹</button>
+        <button type="button" class="btn" id="btn-plan-curr">Corrente</button>
+        <button type="button" class="btn" id="btn-plan-next" aria-label="Periodo successivo">›</button>
+        <button type="button" class="btn btn-primary" id="btn-plan-new">+ Obiettivo</button>
+      </div>
+    </div>
+
+    <!-- Griglia Obiettivi -->
+    <section class="plans-grid" id="planning-grid" aria-label="Obiettivi del periodo"></section>
+  </div>
+
+  <!-- BARRA DI NAVIGAZIONE INFERIORE (solo Mobile / iPhone: 4 pilastri Life OS + CTA contestuale) -->
   <nav class="mobile-bottom-nav" id="mobile-nav" aria-label="Menu principale mobile">
-    <button type="button" class="nav-tab-btn nav-tab-btn--active" data-tab="day">
+    <button type="button" class="nav-tab-btn nav-tab-btn--active" data-tab="agenda">
       <span>◷</span>
       <span>Giorno</span>
     </button>
-    <button type="button" class="nav-tab-btn" data-tab="health">
-      <span>💧</span>
-      <span>Salute</span>
+    <button type="button" class="nav-tab-btn" data-tab="planning">
+      <span>◎</span>
+      <span>Piani</span>
     </button>
     <button type="button" class="nav-tab-btn" data-tab="kakebo">
       <span>€</span>
       <span>Kakebo</span>
     </button>
-    <button type="button" class="nav-tab-btn" data-tab="more">
-      <span>▦</span>
-      <span>Altro</span>
+    <button type="button" class="nav-tab-btn" data-tab="health">
+      <span>💧</span>
+      <span>Salute</span>
     </button>
     <button type="button" class="nav-tab-btn nav-tab-btn--cta" data-action="open-primary-cta" aria-label="Aggiungi rapido">
       <span>＋</span>
@@ -915,6 +951,62 @@
           <div class="modal-footer-right">
             <button type="button" class="btn btn-ghost" id="btn-cancel-contrib">Annulla</button>
             <button type="submit" class="btn btn-primary">Conferma versamento</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE NUOVO OBIETTIVO MULTI-ORIZZONTE -->
+  <div class="modal-backdrop" id="plan-modal" hidden role="dialog" aria-modal="true" aria-labelledby="plan-modal-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 class="modal-title" id="plan-modal-title">Nuovo Obiettivo</h2>
+        <button type="button" class="btn btn-ghost" id="btn-close-plan" aria-label="Chiudi">✕</button>
+      </div>
+      <form class="form-grid" id="plan-form" novalidate>
+        <div class="form-row-2">
+          <div class="field">
+            <label class="field-label" for="plan-horizon">Orizzonte</label>
+            <select id="plan-horizon" class="select">
+              <option value="weekly">Settimanale</option>
+              <option value="monthly">Mensile</option>
+              <option value="quarterly">Trimestrale</option>
+              <option value="yearly">Annuale</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="plan-period-key">Periodo</label>
+            <input type="text" id="plan-period-key" class="input tabular" required />
+          </div>
+        </div>
+        <div class="field">
+          <label class="field-label" for="plan-title">Titolo obiettivo</label>
+          <input type="text" id="plan-title" class="input" placeholder="Es. Lanciare progetto / Risparmiare 25%" required />
+        </div>
+        <div class="field">
+          <label class="field-label" for="plan-category">Area</label>
+          <select id="plan-category" class="select">
+            <option value="focus">Focus / Deep Work</option>
+            <option value="work">Lavoro / Carriera</option>
+            <option value="health">Salute / Sport</option>
+            <option value="personal">Personale</option>
+            <option value="admin">Finanze / Admin</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="field-label" for="plan-milestones">Tappe / Milestone (una per riga, opzionale)</label>
+          <textarea id="plan-milestones" class="textarea" placeholder="Prima tappa&#10;Seconda tappa&#10;Terza tappa"></textarea>
+        </div>
+        <div class="field">
+          <label class="field-label" for="plan-notes">Note (opzionale)</label>
+          <input type="text" id="plan-notes" class="input" placeholder="Perché è importante in questo periodo?" />
+        </div>
+        <div class="form-error" id="plan-error" hidden></div>
+        <div class="modal-footer">
+          <div class="modal-footer-right">
+            <button type="button" class="btn btn-ghost" id="btn-cancel-plan">Annulla</button>
+            <button type="submit" class="btn btn-primary">Salva obiettivo</button>
           </div>
         </div>
       </form>

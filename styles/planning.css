@@ -1,0 +1,234 @@
+/**
+ * planning.css
+ * -----------------------------------------------------------------------------
+ * Stili dedicati al modulo PIANIFICAZIONE MULTI-ORIZZONTE (Settimanale, Mensile,
+ * Trimestrale, Annuale) + barra sub-tab mobile nell'Agenda.
+ */
+
+/* Sub-barra mobile nell'Agenda (per accedere a Timeline / Strumenti / Stats su iPhone) */
+.agenda-mobile-subtabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 4px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.agenda-subtab-btn {
+  min-height: 40px;
+  border-radius: var(--radius-sm);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.agenda-subtab-btn--active {
+  background: var(--accent-white);
+  color: #0B0C0E;
+}
+
+/* Shell modulo Piani */
+.planning-shell {
+  width: 100%;
+  max-width: 1220px;
+  margin: 0 auto;
+  padding-top: calc(12px + var(--safe-top));
+  padding-left: calc(14px + var(--safe-left));
+  padding-right: calc(14px + var(--safe-right));
+  padding-bottom: calc(var(--bottom-nav-height) + var(--safe-bottom) + 24px);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Bussola Strategica: 4 Orizzonti affiancati */
+.horizon-compass {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.horizon-card {
+  min-height: 82px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.horizon-card:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-elevated);
+}
+
+.horizon-card--active {
+  border-color: var(--accent-white);
+  background: var(--bg-elevated);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+
+.horizon-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.horizon-card-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-primary);
+}
+
+.horizon-card-pct {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--accent-white);
+}
+
+.horizon-card-meta {
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+}
+
+/* Griglia Obiettivi */
+.plans-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+.plan-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--cat-focus);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.plan-card[data-category="focus"]    { border-left-color: var(--cat-focus); }
+.plan-card[data-category="work"]     { border-left-color: var(--cat-work); }
+.plan-card[data-category="health"]   { border-left-color: var(--cat-health); }
+.plan-card[data-category="personal"] { border-left-color: var(--cat-personal); }
+.plan-card[data-category="admin"]    { border-left-color: var(--cat-admin); }
+
+.plan-card--completed {
+  opacity: 0.72;
+}
+
+.plan-card--completed .plan-title {
+  text-decoration: line-through;
+  color: var(--text-secondary);
+}
+
+.plan-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.plan-title {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.plan-notes {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.plan-progress-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.plan-kr-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.plan-kr-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--touch-min);
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
+}
+
+.plan-kr-toggle {
+  flex: 1;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  font-size: 0.86rem;
+}
+
+.plan-kr-item--done .plan-kr-text {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+.plan-kr-form {
+  display: flex;
+  gap: 6px;
+}
+
+.plan-card-footer {
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.plan-footer-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+@media (min-width: 1024px) {
+  .agenda-mobile-subtabs {
+    display: none;
+  }
+
+  .planning-shell {
+    padding-top: 16px;
+    padding-bottom: 40px;
+    gap: 20px;
+  }
+
+  .horizon-compass {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .plans-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

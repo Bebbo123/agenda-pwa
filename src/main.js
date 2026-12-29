@@ -29,6 +29,7 @@ import { PwaService } from './services/PwaService.js';
 import { ExportService } from './services/ExportService.js';
 import { HealthController } from './controllers/HealthController.js';
 import { KakeboController } from './controllers/KakeboController.js';
+import { PlanningController } from './controllers/PlanningController.js';
 
 class AgendaApp {
   constructor() {
@@ -111,6 +112,7 @@ class AgendaApp {
       onExportCSV: () => this.exportCSV(),
       onOpenScanner: () => this.health.openScanner(),
       onOpenNewFinanceEntry: () => this.kakebo.openNewEntryModal(),
+      onOpenNewPlan: () => this.planning.openNewPlanModal(),
     });
 
     // Modulo Salute (Idratazione + Macros + Scanner Barcode + Open Food Facts)
@@ -128,6 +130,24 @@ class AgendaApp {
       getCurrentDate: () => this.currentDate,
       isOnline: () => this.pwa.isOnline,
       showToast: (msg) => this.ui.showToast(msg),
+    });
+
+    // Modulo Pianificazione Multi-Orizzonte (Settimanale · Mensile · Trimestrale · Annuale)
+    this.planning = new PlanningController({
+      isOnline: () => this.pwa.isOnline,
+      showToast: (msg) => this.ui.showToast(msg),
+      onSendGoalToTimeline: (proposal) => {
+        const agenda = this.getAgenda();
+        const freeSlot = agenda.findFirstFreeSlot(60, proposal.startTime);
+        this.ui.setWorkspace('agenda');
+        this.ui.setAgendaSubtab('day');
+        this.ui.openCreateModal({
+          title: proposal.title,
+          category: proposal.category,
+          startTime: freeSlot ? freeSlot.startTime : proposal.startTime,
+          endTime: freeSlot ? freeSlot.endTime : proposal.endTime,
+        });
+      },
     });
 
     // Avvio PWA (Service Worker + monitor rete) e avvio asincrono Cloud
@@ -182,6 +202,7 @@ class AgendaApp {
       this.startRealtime();
       this.health.setUser(this.currentUser);
       this.kakebo.setUser(this.currentUser);
+      this.planning.setUser(this.currentUser);
       if (this.pwa.isOnline) {
         if (this.offlineQueue.getPendingCount() > 0) {
           await this.flushOfflineQueue();
@@ -207,6 +228,7 @@ class AgendaApp {
       this.currentUser = user;
       this.health.setUser(user);
       this.kakebo.setUser(user);
+      this.planning.setUser(user);
       if (user) {
         this.startRealtime();
         if (this.offlineQueue.getPendingCount() > 0) {
@@ -1047,6 +1069,9 @@ class AgendaApp {
     }
     if (this.kakebo) {
       this.kakebo.render();
+    }
+    if (this.planning) {
+      this.planning.render();
     }
   }
 }

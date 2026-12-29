@@ -15,7 +15,7 @@
  *   arrivare sempre freschi dal database PostgreSQL.
  */
 
-const CACHE_NAME = 'agenda-pwa-v5';
+const CACHE_NAME = 'agenda-pwa-v6';
 
 // Tutti i file essenziali dell'App Shell (percorsi relativi: funziona sia su Netlify sia su GitHub Pages!)
 const APP_SHELL_ASSETS = [
@@ -27,9 +27,11 @@ const APP_SHELL_ASSETS = [
   './styles/layout.css',
   './styles/health.css',
   './styles/kakebo.css',
+  './styles/planning.css',
   './src/main.js',
   './src/controllers/HealthController.js',
   './src/controllers/KakeboController.js',
+  './src/controllers/PlanningController.js',
   './src/models/TaskBlock.js',
   './src/models/DayAgenda.js',
   './src/models/QuickNote.js',
@@ -44,6 +46,8 @@ const APP_SHELL_ASSETS = [
   './src/models/Subscription.js',
   './src/models/SavingsGoal.js',
   './src/models/KakeboSummary.js',
+  './src/models/GoalPlan.js',
+  './src/models/HorizonSummary.js',
   './src/services/supabaseClient.js',
   './src/services/CloudStorageService.js',
   './src/services/OfflineQueue.js',
@@ -53,9 +57,11 @@ const APP_SHELL_ASSETS = [
   './src/services/OpenFoodFactsService.js',
   './src/services/BarcodeScannerService.js',
   './src/services/FinanceCloudService.js',
+  './src/services/PlanningCloudService.js',
   './src/ui/AgendaUI.js',
   './src/ui/HealthUI.js',
   './src/ui/KakeboUI.js',
+  './src/ui/PlanningUI.js',
   './assets/icons/apple-touch-icon.png',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',

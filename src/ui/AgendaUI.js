@@ -31,7 +31,8 @@ export class AgendaUI {
    */
   constructor(handlers) {
     this.handlers = handlers;
-    this.activeMobileTab = 'day';
+    this.activeMobileTab = 'agenda';
+    this.activeAgendaSubtab = 'day';
     this.authMode = 'signin'; // 'signin' | 'signup'
     this.selectedEnergy = 3;
     this.searchQuery = '';
@@ -362,7 +363,7 @@ export class AgendaUI {
       }
     });
 
-    // Navigazione inferiore mobile + Switcher Workspace PC
+    // Navigazione inferiore mobile (4 pilastri + CTA contestuale) + Sub-tab Agenda + Switcher PC
     this.el.mobileNav.addEventListener('click', (event) => {
       const ctaBtn = event.target.closest('[data-action="open-primary-cta"]');
       if (ctaBtn) {
@@ -370,6 +371,8 @@ export class AgendaUI {
           this.handlers.onOpenScanner();
         } else if (this.activeMobileTab === 'kakebo') {
           this.handlers.onOpenNewFinanceEntry();
+        } else if (this.activeMobileTab === 'planning') {
+          this.handlers.onOpenNewPlan();
         } else {
           this.openCreateModal();
         }
@@ -381,6 +384,15 @@ export class AgendaUI {
         this.setMobileTab(tabBtn.dataset.tab);
       }
     });
+
+    const agendaSubtabs = document.getElementById('agenda-subtabs');
+    if (agendaSubtabs) {
+      agendaSubtabs.addEventListener('click', (event) => {
+        const subBtn = event.target.closest('[data-agenda-subtab]');
+        if (!subBtn) return;
+        this.setAgendaSubtab(subBtn.dataset.agendaSubtab);
+      });
+    }
 
     const workspaceBar = document.getElementById('workspace-bar');
     if (workspaceBar) {
@@ -794,14 +806,14 @@ export class AgendaUI {
 
   // --- MODALE CREAZIONE / MODIFICA -------------------------------------------
 
-  openCreateModal({ title = '', startTime = '09:00', endTime = '10:00', fromNoteId = '' } = {}) {
+  openCreateModal({ title = '', startTime = '09:00', endTime = '10:00', category = 'focus', fromNoteId = '' } = {}) {
     this.el.modalTitle.textContent = fromNoteId ? 'Trasforma in blocco' : 'Nuovo blocco';
     this.el.fieldId.value = '';
     this.el.fieldNoteId.value = fromNoteId;
     this.el.fieldTitle.value = title;
     this.el.fieldStart.value = startTime;
     this.el.fieldEnd.value = endTime;
-    this.el.fieldCategory.value = 'focus';
+    this.el.fieldCategory.value = category;
     this.el.fieldStatus.value = TASK_STATUSES.TODO;
     this.el.fieldPriority.checked = false;
     this.el.fieldNotes.value = '';
@@ -974,6 +986,8 @@ export class AgendaUI {
   // --- NAVIGAZIONE MOBILE & FEEDBACK -----------------------------------------
 
   setWorkspace(workspaceName) {
+    this.activeMobileTab = workspaceName;
+
     document.querySelectorAll('.workspace-view').forEach((view) => {
       view.hidden = view.dataset.workspace !== workspaceName;
     });
@@ -981,32 +995,34 @@ export class AgendaUI {
     document.querySelectorAll('[data-workspace-tab]').forEach((btn) => {
       btn.classList.toggle('workspace-tab-btn--active', btn.dataset.workspaceTab === workspaceName);
     });
+
+    this.el.mobileNav.querySelectorAll('[data-tab]').forEach((btn) => {
+      btn.classList.toggle('nav-tab-btn--active', btn.dataset.tab === workspaceName);
+    });
   }
 
   setMobileTab(tabName) {
-    this.activeMobileTab = tabName;
-
-    // Evidenzia il bottone attivo nella barra inferiore
-    const tabButtons = this.el.mobileNav.querySelectorAll('[data-tab]');
-    tabButtons.forEach((btn) => {
-      btn.classList.toggle('nav-tab-btn--active', btn.dataset.tab === tabName);
-    });
-
-    if (tabName === 'health' || tabName === 'kakebo') {
-      this.setWorkspace(tabName);
+    if (tabName === 'day') {
+      this.setWorkspace('agenda');
+      this.setAgendaSubtab('day');
       return;
     }
+    this.setWorkspace(tabName);
+  }
 
-    this.setWorkspace('agenda');
+  setAgendaSubtab(subtab) {
+    this.activeAgendaSubtab = subtab;
+    document.querySelectorAll('[data-agenda-subtab]').forEach((btn) => {
+      btn.classList.toggle('agenda-subtab-btn--active', btn.dataset.agendaSubtab === subtab);
+    });
 
-    // Su mobile `more` mostra i pannelli secondari (Quick Capture, Settimana, Template, Stats, Review)
     const panels = document.querySelectorAll('[data-panel]');
     panels.forEach((panel) => {
       const pName = panel.dataset.panel;
       const isVisible =
-        tabName === 'more'
-          ? pName !== 'day'
-          : pName === tabName;
+        subtab === 'tools'
+          ? pName === 'quick' || pName === 'templates'
+          : pName === subtab;
       panel.classList.toggle('mobile-hidden', !isVisible);
     });
   }
