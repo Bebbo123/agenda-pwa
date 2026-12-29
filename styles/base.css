@@ -1,7 +1,5 @@
 /**
- * base.css
- * -----------------------------------------------------------------------------
- * Reset essenziale, tipografia di base, numeri tabulari e stili per gli input.
+ * base.css — Tipografia editoriale, trama Kuro-Washi e controlli essenziali
  */
 
 *,
@@ -14,11 +12,10 @@ html {
   background-color: var(--bg-canvas);
   color: var(--text-primary);
   font-family: var(--font-sans);
-  font-size: 16px;
-  line-height: 1.45;
+  font-size: 15.5px;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -webkit-text-size-adjust: 100%;
-  /* Evita il lampeggio blu al tap su iOS */
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -26,18 +23,28 @@ body {
   margin: 0;
   min-height: 100dvh;
   background-color: var(--bg-canvas);
+  /* Sottilissima grana tattile stile carta nera Kuro-Washi */
+  background-image:
+    radial-gradient(circle at 20% 0%, rgba(196, 151, 82, 0.035), transparent 48%),
+    radial-gradient(circle at 85% 100%, rgba(200, 75, 49, 0.03), transparent 45%);
   color: var(--text-primary);
   overflow-x: hidden;
 }
 
-/* Numeri tabulari: ogni cifra occupa esattamente la stessa larghezza,
-   così orari (09:00, 14:30) e percentuali restano perfettamente allineati. */
+/* Numeri tabulari precisi in stile orologeria / registro Kakebo */
 .tabular {
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum" 1;
 }
 
-h1, h2, h3, p {
+h1, h2, h3 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+p {
   margin: 0;
 }
 
@@ -54,33 +61,34 @@ button {
   border: none;
   padding: 0;
   cursor: pointer;
-  touch-action: manipulation; /* Elimina il ritardo di 300ms al tap su mobile */
+  touch-action: manipulation;
 }
 
 button:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid var(--accent-white);
+  outline: 1px solid var(--accent-now);
   outline-offset: 2px;
 }
 
-/* Pulsanti standard con touch target garantito >= 44px */
+/* Pulsanti piatti editoriali con touch target >= 44px */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 7px;
   min-height: var(--touch-min);
   min-width: var(--touch-min);
   padding: 0 14px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-subtle);
-  background: var(--bg-surface);
+  background: transparent;
   color: var(--text-primary);
-  font-size: 0.9rem;
+  font-size: 0.84rem;
   font-weight: 500;
-  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+  letter-spacing: 0.02em;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
 
 .btn:hover {
@@ -89,29 +97,30 @@ textarea:focus-visible {
 }
 
 .btn:active {
-  transform: scale(0.98);
+  background: var(--bg-elevated);
 }
 
+/* Primario stile carta Washi calda */
 .btn-primary {
   background: var(--accent-white);
-  color: #0B0C0E;
+  color: var(--accent-ink);
   border-color: var(--accent-white);
   font-weight: 600;
 }
 
 .btn-primary:hover {
-  background: #E5E7EB;
-  border-color: #E5E7EB;
+  background: #DDD6C8;
+  border-color: #DDD6C8;
 }
 
 .btn-danger {
-  color: #FCA5A5;
-  border-color: rgba(239, 68, 68, 0.35);
+  color: #DF826E;
+  border-color: rgba(200, 75, 49, 0.4);
 }
 
 .btn-danger:hover {
-  background: rgba(239, 68, 68, 0.12);
-  border-color: rgba(239, 68, 68, 0.6);
+  background: rgba(200, 75, 49, 0.12);
+  border-color: var(--accent-now);
 }
 
 .btn-ghost {
@@ -122,10 +131,11 @@ textarea:focus-visible {
 
 .btn-ghost:hover {
   background: var(--bg-elevated);
+  border-color: transparent;
   color: var(--text-primary);
 }
 
-/* Input puliti (font-size 16px su iOS impedisce lo zoom automatico indesiderato!) */
+/* Input puliti (16px su iOS per impedire lo zoom indesiderato) */
 .input,
 .select,
 .textarea {
@@ -137,11 +147,38 @@ textarea:focus-visible {
   background: var(--bg-canvas);
   color: var(--text-primary);
   font-size: 16px;
+  transition: border-color 0.15s ease;
+}
+
+.input:focus,
+.select:focus,
+.textarea:focus {
+  border-color: var(--border-strong);
 }
 
 .textarea {
-  min-height: 76px;
+  min-height: 78px;
   resize: vertical;
+}
+
+/* Piccolo sigillo Kanji decorativo (stile Hanko / rilegatura) */
+.jp-seal {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+  font-family: var(--font-serif);
+  font-size: 0.72rem;
+  line-height: 1;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.jp-seal--hanko {
+  border-color: var(--accent-now);
+  color: var(--accent-now);
 }
 
 .sr-only {

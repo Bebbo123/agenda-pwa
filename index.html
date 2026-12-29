@@ -4,18 +4,26 @@
   <meta charset="UTF-8" />
   <!-- viewport-fit=cover abilita le safe-area su iPhone (notch e barra inferiore) -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0B0C0E" />
+  <meta name="theme-color" content="#0E0D0B" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Agenda" />
+  <meta name="apple-mobile-web-app-title" content="Techo" />
+
+  <!-- Tipografia editoriale giapponese (Shippori Mincho + Inter + IBM Plex Mono) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Shippori+Mincho:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
 
   <!-- Carta d'identità PWA e icone iOS / Desktop -->
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png" />
 
-  <title>Agenda — Time-Blocking</title>
+  <title>Techo — Agenda &amp; Kakebo</title>
 
   <!-- Fogli di stile separati per responsabilità -->
   <link rel="stylesheet" href="./styles/tokens.css" />
@@ -28,22 +36,29 @@
 <body>
   <!-- SWITCHER WORKSPACE SUPERIORE (visibile su PC >= 1024px) -->
   <header class="workspace-bar" id="workspace-bar" aria-label="Moduli Life OS">
+    <div class="workspace-brand">
+      <span class="jp-seal jp-seal--hanko" aria-hidden="true">手帳</span>
+      <div>
+        <div class="workspace-brand-title">TECHO</div>
+        <div class="workspace-brand-sub">Tempo · Piani · Kakebo · Salute</div>
+      </div>
+    </div>
     <nav class="workspace-tabs" role="tablist">
       <button type="button" class="workspace-tab-btn workspace-tab-btn--active" data-workspace-tab="agenda">
-        <span>◷</span>
+        <span class="jp-seal" aria-hidden="true">日</span>
         <span>Agenda</span>
       </button>
       <button type="button" class="workspace-tab-btn" data-workspace-tab="planning">
-        <span>◎</span>
+        <span class="jp-seal" aria-hidden="true">計</span>
         <span>Piani</span>
       </button>
       <button type="button" class="workspace-tab-btn" data-workspace-tab="kakebo">
-        <span>€</span>
-        <span>Kakebo &amp; PAC</span>
+        <span class="jp-seal" aria-hidden="true">家</span>
+        <span>Kakebo</span>
       </button>
       <button type="button" class="workspace-tab-btn" data-workspace-tab="health">
-        <span>💧</span>
-        <span>Salute &amp; Macros</span>
+        <span class="jp-seal" aria-hidden="true">養</span>
+        <span>Salute</span>
       </button>
     </nav>
   </header>
@@ -107,7 +122,8 @@
         <!-- Widget rapido Idratazione (1 tap direttamente dalla vista Giorno) -->
         <div class="day-water-strip">
           <div class="day-water-info">
-            <span>💧 Acqua:</span>
+            <span class="jp-seal" aria-hidden="true">水</span>
+            <span>Idratazione</span>
             <span class="day-water-value tabular" id="day-water-text">0,00 / 2,50 L</span>
           </div>
           <div class="day-water-actions">
@@ -295,7 +311,7 @@
       <!-- Card Idratazione Giornaliera -->
       <section class="panel-card" aria-label="Idratazione giornaliera">
         <div class="section-label">
-          <span>💧 Idratazione</span>
+          <span>Idratazione · 水</span>
           <span class="water-goal-label tabular" id="water-goal-label">Obiettivo 2,50 L · 0%</span>
         </div>
         <div class="water-hero">
@@ -327,7 +343,7 @@
         <div class="macro-grid tabular" id="macro-grid"></div>
 
         <div class="health-action-row">
-          <button type="button" class="btn btn-primary" id="btn-open-scanner">📷 Scansiona Barcode</button>
+          <button type="button" class="btn btn-primary" id="btn-open-scanner">Scansiona Barcode</button>
           <button type="button" class="btn" id="btn-open-new-product">+ Prodotto manuale</button>
         </div>
 
@@ -351,7 +367,7 @@
             placeholder="Cerca prodotto (es. Fage, Avena)..."
             autocomplete="off"
           />
-          <button type="button" class="btn btn-primary" id="btn-search-off">🌐 Online</button>
+          <button type="button" class="btn btn-primary" id="btn-search-off">Cerca Online</button>
         </form>
         <div class="product-list" id="product-list"></div>
       </section>
@@ -451,26 +467,26 @@
     <section class="plans-grid" id="planning-grid" aria-label="Obiettivi del periodo"></section>
   </div>
 
-  <!-- BARRA DI NAVIGAZIONE INFERIORE (solo Mobile / iPhone: 4 pilastri Life OS + CTA contestuale) -->
+  <!-- BARRA DI NAVIGAZIONE INFERIORE (solo Mobile / iPhone: 4 pilastri con Kanji sobri + sigillo hanko +) -->
   <nav class="mobile-bottom-nav" id="mobile-nav" aria-label="Menu principale mobile">
     <button type="button" class="nav-tab-btn nav-tab-btn--active" data-tab="agenda">
-      <span>◷</span>
+      <span aria-hidden="true">日</span>
       <span>Giorno</span>
     </button>
     <button type="button" class="nav-tab-btn" data-tab="planning">
-      <span>◎</span>
+      <span aria-hidden="true">計</span>
       <span>Piani</span>
     </button>
     <button type="button" class="nav-tab-btn" data-tab="kakebo">
-      <span>€</span>
+      <span aria-hidden="true">家</span>
       <span>Kakebo</span>
     </button>
     <button type="button" class="nav-tab-btn" data-tab="health">
-      <span>💧</span>
+      <span aria-hidden="true">養</span>
       <span>Salute</span>
     </button>
     <button type="button" class="nav-tab-btn nav-tab-btn--cta" data-action="open-primary-cta" aria-label="Aggiungi rapido">
-      <span>＋</span>
+      <span aria-hidden="true">＋</span>
       <span>Nuovo</span>
     </button>
   </nav>

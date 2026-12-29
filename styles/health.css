@@ -11,35 +11,59 @@
   width: 100%;
   max-width: 1220px;
   margin: 0 auto;
-  padding-top: calc(12px + var(--safe-top));
+  padding-top: calc(14px + var(--safe-top));
   padding-left: calc(14px + var(--safe-left));
   padding-right: calc(14px + var(--safe-right));
-  display: none; /* Su mobile usiamo la barra inferiore ergonomica con una mano */
+  display: none;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 16px;
+  border-bottom: 1px solid var(--border-subtle);
+  padding-bottom: 12px;
+}
+
+.workspace-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.workspace-brand-title {
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+  letter-spacing: 0.08em;
+  color: var(--text-primary);
+}
+
+.workspace-brand-sub {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-muted);
 }
 
 .workspace-tabs {
   display: inline-flex;
-  gap: 4px;
-  padding: 4px;
-  border-radius: var(--radius-md);
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
+  gap: 2px;
+  padding: 0;
+  background: transparent;
+  border: none;
 }
 
 .workspace-tab-btn {
   min-height: var(--touch-min);
   padding: 0 16px;
-  border-radius: var(--radius-sm);
-  font-size: 0.88rem;
-  font-weight: 600;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  font-size: 0.84rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
   color: var(--text-secondary);
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: color 0.16s ease, border-color 0.16s ease;
 }
 
 .workspace-tab-btn:hover {
@@ -47,8 +71,14 @@
 }
 
 .workspace-tab-btn--active {
-  background: var(--accent-white);
-  color: #0B0C0E;
+  background: transparent;
+  color: var(--accent-white);
+  border-bottom-color: var(--accent-now);
+}
+
+.workspace-tab-btn--active .jp-seal {
+  border-color: var(--accent-now);
+  color: var(--accent-now);
 }
 
 .workspace-view[hidden] {
@@ -75,8 +105,9 @@
 }
 
 .day-water-value {
-  color: #38BDF8;
-  font-weight: 700;
+  font-family: var(--font-mono);
+  color: var(--accent-water);
+  font-weight: 600;
 }
 
 .day-water-actions {
@@ -110,8 +141,9 @@
 .health-day-bar {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  padding: 14px 16px;
+  border-top: 2px solid var(--accent-now);
+  border-radius: var(--radius-md);
+  padding: 16px 18px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -128,21 +160,22 @@
 }
 
 .water-amount {
-  font-size: 1.55rem;
-  font-weight: 700;
-  color: #38BDF8;
-  letter-spacing: -0.02em;
+  font-family: var(--font-serif);
+  font-size: 1.75rem;
+  font-weight: 500;
+  color: var(--accent-water);
+  letter-spacing: 0.01em;
 }
 
 .water-goal-label {
-  font-size: 0.84rem;
+  font-size: 0.8rem;
   color: var(--text-secondary);
 }
 
 .water-bar-fill {
   height: 100%;
-  background: #38BDF8;
-  border-radius: 999px;
+  background: var(--accent-water);
+  border-radius: 1px;
   transition: width 0.25s ease;
 }
 
@@ -158,14 +191,15 @@
   border: 1px solid var(--border-subtle);
   background: var(--bg-canvas);
   color: var(--text-primary);
-  font-size: 0.84rem;
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 500;
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .water-btn:hover {
-  border-color: #38BDF8;
-  background: rgba(56, 189, 248, 0.1);
+  border-color: var(--accent-water);
+  background: rgba(105, 141, 166, 0.12);
 }
 
 /* --- MACROS OVERVIEW ------------------------------------------------------- */
@@ -178,10 +212,10 @@
 }
 
 .kcal-big {
-  font-size: 1.55rem;
-  font-weight: 700;
+  font-family: var(--font-serif);
+  font-size: 1.6rem;
+  font-weight: 500;
   color: var(--accent-white);
-  letter-spacing: -0.02em;
 }
 
 .kcal-remaining {
@@ -220,21 +254,21 @@
 }
 
 .macro-bar-track {
-  height: 5px;
-  border-radius: 999px;
-  background: var(--bg-surface);
+  height: 3px;
+  border-radius: 1px;
+  background: var(--border-subtle);
   overflow: hidden;
 }
 
 .macro-bar-fill {
   height: 100%;
-  border-radius: 999px;
+  border-radius: 1px;
   transition: width 0.25s ease;
 }
 
-.macro-bar-fill--protein { background: #3B82F6; }
-.macro-bar-fill--carbs   { background: #F59E0B; }
-.macro-bar-fill--fat     { background: #A855F7; }
+.macro-bar-fill--protein { background: var(--cat-work); }
+.macro-bar-fill--carbs   { background: var(--cat-admin); }
+.macro-bar-fill--fat     { background: var(--cat-personal); }
 
 .health-action-row {
   display: grid;
@@ -357,11 +391,13 @@
   display: inline-block;
   margin-left: 6px;
   padding: 1px 6px;
-  border-radius: 999px;
-  font-size: 0.65rem;
-  font-weight: 600;
-  border: 1px solid rgba(34, 197, 94, 0.5);
-  color: #86EFAC;
+  border-radius: 2px;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  border: 1px solid var(--accent-done);
+  color: #9BB89E;
 }
 
 /* --- SCANNER BARCODE (FOTOCAMERA IPHONE HTTPS) ----------------------------- */

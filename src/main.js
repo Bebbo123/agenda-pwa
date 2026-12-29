@@ -55,7 +55,7 @@ class AgendaApp {
           this.ui.showToast(`Connessione tornata: invio ${pendingCount} modifiche...`);
           await this.flushOfflineQueue();
         } else {
-          this.ui.showToast('Connessione tornata — sincronizzo ☁️');
+          this.ui.showToast('Connessione tornata — sincronizzazione in corso');
           await this.syncFromCloud();
         }
       },
@@ -73,7 +73,7 @@ class AgendaApp {
         if (this.ui) this.ui.renderFocusBanner(snapshot);
       },
       onComplete: ({ blockTitle }) => {
-        this.ui.showToast(`Focus completato: "${blockTitle}"! 🎯`);
+        this.ui.showToast(`Focus completato: "${blockTitle}"`);
       },
     });
 
@@ -311,7 +311,7 @@ class AgendaApp {
       this.currentUser = data.user;
       this.startRealtime();
       await this.syncFromCloud();
-      this.ui.showToast('Account creato e connesso! ☁️');
+      this.ui.showToast('Account creato e connesso');
       return { needsEmailConfirmation: false };
     }
 
@@ -324,7 +324,7 @@ class AgendaApp {
     } else {
       await this.syncFromCloud();
     }
-    this.ui.showToast('Bentornato! Dati sincronizzati ☁️');
+    this.ui.showToast('Bentornato — dati sincronizzati');
     return { needsEmailConfirmation: false };
   }
 
@@ -398,7 +398,7 @@ class AgendaApp {
 
     if (result.remainingCount === 0) {
       if (result.flushedCount > 0) {
-        this.ui.showToast(`Sincronizzate ${result.flushedCount} modifiche offline ☁️`);
+        this.ui.showToast(`Sincronizzate ${result.flushedCount} modifiche offline`);
       }
       await this.syncFromCloud({ silent: true });
       return true;
@@ -814,7 +814,7 @@ class AgendaApp {
       const note = new QuickNote({ text });
       this.quickNotes.unshift(note);
       this.render();
-      this.ui.showToast('Appunto catturato ⚡');
+      this.ui.showToast('Appunto catturato');
       this.pushToCloud(
         () => this.storage.saveQuickNote(note),
         () =>

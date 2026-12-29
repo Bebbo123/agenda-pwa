@@ -51,14 +51,15 @@
 }
 
 .kakebo-kpi-val {
-  font-size: 1.12rem;
-  font-weight: 700;
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  font-weight: 500;
   color: var(--text-primary);
 }
 
-.kakebo-kpi-val--income  { color: #22C55E; }
-.kakebo-kpi-val--expense { color: #F87171; }
-.kakebo-kpi-val--saving  { color: #38BDF8; }
+.kakebo-kpi-val--income  { color: var(--accent-income); }
+.kakebo-kpi-val--expense { color: var(--accent-expense); }
+.kakebo-kpi-val--saving  { color: var(--accent-pac); }
 
 .kakebo-kpi-sub {
   font-size: 0.74rem;
@@ -105,16 +106,16 @@
 }
 
 .pillar-row[data-pillar="survival"] .pillar-dot,
-.pillar-row[data-pillar="survival"] .pillar-bar-fill { background: #3B82F6; }
+.pillar-row[data-pillar="survival"] .pillar-bar-fill { background: var(--cat-work); }
 
 .pillar-row[data-pillar="optional"] .pillar-dot,
-.pillar-row[data-pillar="optional"] .pillar-bar-fill { background: #F59E0B; }
+.pillar-row[data-pillar="optional"] .pillar-bar-fill { background: var(--cat-admin); }
 
 .pillar-row[data-pillar="culture"]  .pillar-dot,
-.pillar-row[data-pillar="culture"]  .pillar-bar-fill { background: #A855F7; }
+.pillar-row[data-pillar="culture"]  .pillar-bar-fill { background: var(--cat-personal); }
 
 .pillar-row[data-pillar="extra"]    .pillar-dot,
-.pillar-row[data-pillar="extra"]    .pillar-bar-fill { background: #EF4444; }
+.pillar-row[data-pillar="extra"]    .pillar-bar-fill { background: var(--accent-now); }
 
 /* Filtri movimenti */
 .filter-chips {
@@ -188,13 +189,14 @@
 }
 
 .entry-amount {
-  font-size: 0.9rem;
-  font-weight: 700;
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  font-weight: 500;
 }
 
-.entry-amount--income  { color: #22C55E; }
+.entry-amount--income  { color: var(--accent-income); }
 .entry-amount--expense { color: var(--text-primary); }
-.entry-amount--saving  { color: #38BDF8; }
+.entry-amount--saving  { color: var(--accent-pac); }
 
 /* Piano di Accumulo (PAC) */
 .pac-list {
@@ -226,9 +228,10 @@
 }
 
 .pac-eta {
-  font-size: 0.74rem;
-  color: #38BDF8;
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--accent-pac);
+  font-weight: 500;
 }
 
 .pac-amounts {
@@ -241,8 +244,8 @@
 
 .pac-bar-fill {
   height: 100%;
-  background: #38BDF8;
-  border-radius: 999px;
+  background: var(--accent-pac);
+  border-radius: 1px;
   transition: width 0.25s ease;
 }
 

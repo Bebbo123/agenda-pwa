@@ -1,13 +1,13 @@
 {
-  "name": "Agenda — Time-Blocking",
-  "short_name": "Agenda",
-  "description": "Agenda personale minimalista ad alto contrasto con time-blocking e sincronizzazione cloud.",
+  "name": "Techo — Agenda & Kakebo",
+  "short_name": "Techo",
+  "description": "Taccuino digitale minimalista di ispirazione giapponese: Agenda, Piani, Kakebo e Salute.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#0B0C0E",
-  "theme_color": "#0B0C0E",
+  "background_color": "#0E0D0B",
+  "theme_color": "#0E0D0B",
   "lang": "it",
   "icons": [
     {

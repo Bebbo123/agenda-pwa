@@ -202,7 +202,7 @@ export class HealthController {
     const logs = this.getHydrationLogs(date);
     logs.push(log);
     this.render();
-    this.bridge.showToast(`+${amountMl} ml registrati 💧`);
+    this.bridge.showToast(`+${amountMl} ml registrati`);
 
     if (this.currentUser && this.bridge.isOnline()) {
       try {

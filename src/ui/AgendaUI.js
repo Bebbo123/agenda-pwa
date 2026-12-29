@@ -451,7 +451,7 @@ export class AgendaUI {
   renderFocusBanner(snapshot) {
     if (!snapshot || !snapshot.active) {
       this.el.focusBanner.hidden = true;
-      document.title = 'Agenda — Time-Blocking';
+      document.title = 'Techo — Agenda & Kakebo';
       return;
     }
 

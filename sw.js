@@ -15,7 +15,7 @@
  *   arrivare sempre freschi dal database PostgreSQL.
  */
 
-const CACHE_NAME = 'agenda-pwa-v6';
+const CACHE_NAME = 'agenda-pwa-v7';
 
 // Tutti i file essenziali dell'App Shell (percorsi relativi: funziona sia su Netlify sia su GitHub Pages!)
 const APP_SHELL_ASSETS = [

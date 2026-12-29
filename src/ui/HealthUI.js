@@ -398,7 +398,7 @@ export class HealthUI {
       this.handlers.onRefreshHealthUI();
     } finally {
       this.el.btnSearchOff.disabled = false;
-      this.el.btnSearchOff.textContent = '🌐 Online';
+      this.el.btnSearchOff.textContent = 'Cerca Online';
     }
   }
 
