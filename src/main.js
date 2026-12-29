@@ -27,6 +27,7 @@ import { CloudStorageService } from './services/CloudStorageService.js';
 import { OfflineQueue, OFFLINE_OPERATIONS } from './services/OfflineQueue.js';
 import { PwaService } from './services/PwaService.js';
 import { ExportService } from './services/ExportService.js';
+import { HealthController } from './controllers/HealthController.js';
 
 class AgendaApp {
   constructor() {
@@ -107,6 +108,17 @@ class AgendaApp {
       onSaveDailyReview: (data) => this.saveDailyReview(data),
       onExportJSON: () => this.exportJSON(),
       onExportCSV: () => this.exportCSV(),
+      onOpenScanner: () => this.health.openScanner(),
+    });
+
+    // Modulo Salute (Idratazione + Macros + Scanner Barcode + Open Food Facts)
+    this.health = new HealthController({
+      getCurrentDate: () => this.currentDate,
+      formatDate: (iso) => this.ui.formatItalianDate(iso),
+      isOnline: () => this.pwa.isOnline,
+      showToast: (msg) => this.ui.showToast(msg),
+      onShiftDate: (delta) => this.shiftDate(delta),
+      onSelectToday: () => this.selectDate(DayAgenda.getTodayISO()),
     });
 
     // Avvio PWA (Service Worker + monitor rete) e avvio asincrono Cloud
@@ -159,6 +171,7 @@ class AgendaApp {
 
     if (this.currentUser) {
       this.startRealtime();
+      this.health.setUser(this.currentUser);
       if (this.pwa.isOnline) {
         if (this.offlineQueue.getPendingCount() > 0) {
           await this.flushOfflineQueue();
@@ -182,6 +195,7 @@ class AgendaApp {
       if (previousId === nextId) return;
 
       this.currentUser = user;
+      this.health.setUser(user);
       if (user) {
         this.startRealtime();
         if (this.offlineQueue.getPendingCount() > 0) {
@@ -270,6 +284,7 @@ class AgendaApp {
 
     this.currentUser = await this.storage.signIn(email, password);
     this.startRealtime();
+    this.health.setUser(this.currentUser);
     if (this.offlineQueue.getPendingCount() > 0) {
       await this.flushOfflineQueue();
     } else {
@@ -480,6 +495,7 @@ class AgendaApp {
     const previousWeek = this.getWeekBounds(this.currentDate).startDate;
     this.currentDate = isoDate;
     this.render();
+    this.health.onDateChanged();
 
     const nextWeek = this.getWeekBounds(isoDate).startDate;
     if (this.currentUser && previousWeek !== nextWeek && this.pwa.isOnline) {
@@ -1014,6 +1030,9 @@ class AgendaApp {
       focusSnapshot: this.focusTimer.getSnapshot(),
       searchQuery: this.searchQuery,
     });
+    if (this.health) {
+      this.health.render();
+    }
   }
 }
 

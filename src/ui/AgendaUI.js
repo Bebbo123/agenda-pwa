@@ -362,11 +362,15 @@ export class AgendaUI {
       }
     });
 
-    // Navigazione inferiore mobile
+    // Navigazione inferiore mobile + Switcher Workspace PC
     this.el.mobileNav.addEventListener('click', (event) => {
-      const newBtn = event.target.closest('[data-action="open-new-modal"]');
-      if (newBtn) {
-        this.openCreateModal();
+      const ctaBtn = event.target.closest('[data-action="open-primary-cta"]');
+      if (ctaBtn) {
+        if (this.activeMobileTab === 'health') {
+          this.handlers.onOpenScanner();
+        } else {
+          this.openCreateModal();
+        }
         return;
       }
 
@@ -375,6 +379,15 @@ export class AgendaUI {
         this.setMobileTab(tabBtn.dataset.tab);
       }
     });
+
+    const workspaceBar = document.getElementById('workspace-bar');
+    if (workspaceBar) {
+      workspaceBar.addEventListener('click', (event) => {
+        const wsBtn = event.target.closest('[data-workspace-tab]');
+        if (!wsBtn) return;
+        this.setWorkspace(wsBtn.dataset.workspaceTab);
+      });
+    }
 
     // Eventi del Bottom Sheet / Modale
     this.el.btnCloseModal.addEventListener('click', () => this.closeModal());
@@ -958,6 +971,17 @@ export class AgendaUI {
 
   // --- NAVIGAZIONE MOBILE & FEEDBACK -----------------------------------------
 
+  setWorkspace(workspaceName) {
+    const agendaView = document.getElementById('workspace-agenda');
+    const healthView = document.getElementById('workspace-health');
+    if (agendaView) agendaView.hidden = workspaceName !== 'agenda';
+    if (healthView) healthView.hidden = workspaceName !== 'health';
+
+    document.querySelectorAll('[data-workspace-tab]').forEach((btn) => {
+      btn.classList.toggle('workspace-tab-btn--active', btn.dataset.workspaceTab === workspaceName);
+    });
+  }
+
   setMobileTab(tabName) {
     this.activeMobileTab = tabName;
 
@@ -967,10 +991,22 @@ export class AgendaUI {
       btn.classList.toggle('nav-tab-btn--active', btn.dataset.tab === tabName);
     });
 
-    // Mostra solo i pannelli corrispondenti su mobile (su PC il CSS li mostra tutti)
+    // Passa al workspace corretto (Salute vs Agenda)
+    if (tabName === 'health') {
+      this.setWorkspace('health');
+      return;
+    }
+
+    this.setWorkspace('agenda');
+
+    // Su mobile `tools` mostra insieme Quick Capture, Settimana e Template
     const panels = document.querySelectorAll('[data-panel]');
     panels.forEach((panel) => {
-      const isVisible = panel.dataset.panel === tabName;
+      const pName = panel.dataset.panel;
+      const isVisible =
+        tabName === 'tools'
+          ? pName === 'quick' || pName === 'templates'
+          : pName === tabName;
       panel.classList.toggle('mobile-hidden', !isVisible);
     });
   }

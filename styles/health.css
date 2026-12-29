@@ -1,0 +1,456 @@
+/**
+ * health.css
+ * -----------------------------------------------------------------------------
+ * Stili dedicati al modulo SALUTE (Idratazione, Diario Macros, Libreria Prodotti
+ * e Scanner Codice a Barre), coerenti al 100% con i token dark (#0B0C0E / #121418).
+ */
+
+/* --- BARRA WORKSPACE SUPERIORE (PC) ---------------------------------------- */
+
+.workspace-bar {
+  width: 100%;
+  max-width: 1220px;
+  margin: 0 auto;
+  padding-top: calc(12px + var(--safe-top));
+  padding-left: calc(14px + var(--safe-left));
+  padding-right: calc(14px + var(--safe-right));
+  display: none; /* Su mobile usiamo la barra inferiore ergonomica con una mano */
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.workspace-tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.workspace-tab-btn {
+  min-height: var(--touch-min);
+  padding: 0 16px;
+  border-radius: var(--radius-sm);
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.workspace-tab-btn:hover {
+  color: var(--text-primary);
+}
+
+.workspace-tab-btn--active {
+  background: var(--accent-white);
+  color: #0B0C0E;
+}
+
+.workspace-view[hidden] {
+  display: none !important;
+}
+
+/* --- STRIP RAPIDA ACQUA NELL'HEADER GIORNALIERO ---------------------------- */
+
+.day-water-strip {
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.day-water-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+}
+
+.day-water-value {
+  color: #38BDF8;
+  font-weight: 700;
+}
+
+.day-water-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* --- LAYOUT MODULO SALUTE -------------------------------------------------- */
+
+.health-shell {
+  width: 100%;
+  max-width: 1220px;
+  margin: 0 auto;
+  padding-top: calc(12px + var(--safe-top));
+  padding-left: calc(14px + var(--safe-left));
+  padding-right: calc(14px + var(--safe-right));
+  padding-bottom: calc(var(--bottom-nav-height) + var(--safe-bottom) + 24px);
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 18px;
+}
+
+.health-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.health-day-bar {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* --- IDRATAZIONE ----------------------------------------------------------- */
+
+.water-hero {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.water-amount {
+  font-size: 1.55rem;
+  font-weight: 700;
+  color: #38BDF8;
+  letter-spacing: -0.02em;
+}
+
+.water-goal-label {
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+}
+
+.water-bar-fill {
+  height: 100%;
+  background: #38BDF8;
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+.water-buttons {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.water-btn {
+  min-height: var(--touch-min);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-size: 0.84rem;
+  font-weight: 600;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.water-btn:hover {
+  border-color: #38BDF8;
+  background: rgba(56, 189, 248, 0.1);
+}
+
+/* --- MACROS OVERVIEW ------------------------------------------------------- */
+
+.kcal-hero {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.kcal-big {
+  font-size: 1.55rem;
+  font-weight: 700;
+  color: var(--accent-white);
+  letter-spacing: -0.02em;
+}
+
+.kcal-remaining {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.macro-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.macro-card {
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.macro-card-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.macro-card-val {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.macro-bar-track {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+
+.macro-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+.macro-bar-fill--protein { background: #3B82F6; }
+.macro-bar-fill--carbs   { background: #F59E0B; }
+.macro-bar-fill--fat     { background: #A855F7; }
+
+.health-action-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+/* --- DIARIO PASTI ---------------------------------------------------------- */
+
+.meal-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.meal-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.meal-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
+}
+
+.meal-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
+}
+
+.meal-item-main {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.meal-item-name {
+  font-size: 0.88rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.meal-item-macros {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+/* --- LIBRERIA PRODOTTI & RICERCA OPEN FOOD FACTS --------------------------- */
+
+.product-search-bar {
+  display: flex;
+  gap: 8px;
+}
+
+.product-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 440px;
+  overflow-y: auto;
+}
+
+.product-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
+}
+
+.product-item-main {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.product-item-name {
+  font-size: 0.88rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.product-item-meta {
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+}
+
+.product-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.source-pill {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.65rem;
+  font-weight: 600;
+  border: 1px solid rgba(34, 197, 94, 0.5);
+  color: #86EFAC;
+}
+
+/* --- SCANNER BARCODE (FOTOCAMERA IPHONE HTTPS) ----------------------------- */
+
+.scanner-viewport {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: #000000;
+  border: 1px solid var(--border-strong);
+}
+
+.scanner-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.scanner-reticle {
+  position: absolute;
+  inset: 22% 12%;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  border-radius: 10px;
+  box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+
+.scanner-status {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+/* Anteprima live macros nella modale grammatura */
+.grams-chips {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.macro-preview-box {
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-canvas);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  text-align: center;
+}
+
+.macro-preview-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.macro-preview-label {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.macro-preview-val {
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--accent-white);
+}
+
+/* --- BREAKPOINT PC (>= 1024px) --------------------------------------------- */
+
+@media (min-width: 1024px) {
+  .workspace-bar {
+    display: flex;
+    padding-top: 20px;
+  }
+
+  .app-shell {
+    padding-top: 16px;
+  }
+
+  .health-shell {
+    grid-template-columns: minmax(0, 1.3fr) 410px;
+    align-items: start;
+    padding-top: 16px;
+    padding-bottom: 40px;
+    gap: 24px;
+  }
+}

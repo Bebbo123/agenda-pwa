@@ -21,9 +21,24 @@
   <link rel="stylesheet" href="./styles/tokens.css" />
   <link rel="stylesheet" href="./styles/base.css" />
   <link rel="stylesheet" href="./styles/layout.css" />
+  <link rel="stylesheet" href="./styles/health.css" />
 </head>
 <body>
-  <div class="app-shell">
+  <!-- SWITCHER WORKSPACE SUPERIORE (visibile su PC >= 1024px) -->
+  <header class="workspace-bar" id="workspace-bar" aria-label="Moduli Life OS">
+    <nav class="workspace-tabs" role="tablist">
+      <button type="button" class="workspace-tab-btn workspace-tab-btn--active" data-workspace-tab="agenda">
+        <span>◷</span>
+        <span>Agenda</span>
+      </button>
+      <button type="button" class="workspace-tab-btn" data-workspace-tab="health">
+        <span>💧</span>
+        <span>Salute &amp; Macros</span>
+      </button>
+    </nav>
+  </header>
+
+  <div class="app-shell workspace-view" id="workspace-agenda" data-workspace="agenda">
     <!-- COLONNA PRINCIPALE: Header Giornaliero + Timeline 05:00-23:00 -->
     <main class="day-column" data-panel="day">
       <header class="day-header" aria-label="Riepilogo giornaliero">
@@ -72,6 +87,17 @@
           </div>
           <div class="priorities-list" id="priorities-list"></div>
         </section>
+
+        <!-- Widget rapido Idratazione (1 tap direttamente dalla vista Giorno) -->
+        <div class="day-water-strip">
+          <div class="day-water-info">
+            <span>💧 Acqua:</span>
+            <span class="day-water-value tabular" id="day-water-text">0,00 / 2,50 L</span>
+          </div>
+          <div class="day-water-actions">
+            <button type="button" class="btn btn-compact tabular" id="btn-day-water-250">+250 ml</button>
+          </div>
+        </div>
       </header>
 
       <!-- Live Focus Timer Banner (visibile solo quando una sessione Focus è attiva) -->
@@ -231,27 +257,112 @@
     </aside>
   </div>
 
-  <!-- BARRA DI NAVIGAZIONE INFERIORE (solo Mobile / iPhone, comoda con una mano) -->
+  <!-- ===================================================================== -->
+  <!-- WORKSPACE SALUTE: IDRATAZIONE + MACROS + PRODOTTI + SCANNER BARCODE   -->
+  <!-- ===================================================================== -->
+  <div class="health-shell workspace-view" id="workspace-health" data-workspace="health" hidden>
+    <div class="health-col">
+      <!-- Barra data & Target -->
+      <div class="health-day-bar">
+        <div class="date-heading">
+          <span class="date-kicker">SALUTE &amp; MACROS</span>
+          <h2 class="date-title" id="health-date-title">—</h2>
+        </div>
+        <div class="date-nav">
+          <button type="button" class="btn" id="btn-health-prev" aria-label="Giorno precedente">‹</button>
+          <button type="button" class="btn" id="btn-health-today">Oggi</button>
+          <button type="button" class="btn" id="btn-health-next" aria-label="Giorno successivo">›</button>
+          <button type="button" class="btn" id="btn-health-targets" aria-label="Imposta target">⚙</button>
+        </div>
+      </div>
+
+      <!-- Card Idratazione Giornaliera -->
+      <section class="panel-card" aria-label="Idratazione giornaliera">
+        <div class="section-label">
+          <span>💧 Idratazione</span>
+          <span class="water-goal-label tabular" id="water-goal-label">Obiettivo 2,50 L · 0%</span>
+        </div>
+        <div class="water-hero">
+          <span class="water-amount tabular" id="water-amount">0,00 L</span>
+        </div>
+        <div class="progress-track">
+          <div class="water-bar-fill" id="water-bar-fill" style="width: 0%"></div>
+        </div>
+        <div class="water-buttons tabular" id="water-buttons">
+          <button type="button" class="water-btn" data-water-ml="250">+250 ml</button>
+          <button type="button" class="water-btn" data-water-ml="500">+500 ml</button>
+          <button type="button" class="water-btn" data-water-ml="750">+750 ml</button>
+          <button type="button" class="water-btn" data-action="undo-water">↩ Annulla</button>
+        </div>
+      </section>
+
+      <!-- Card Macros & Diario Pasti -->
+      <section class="panel-card" aria-label="Macros giornalieri">
+        <div class="section-label">
+          <span>Macros &amp; Diario Pasti</span>
+          <span class="kcal-remaining tabular" id="kcal-remaining">Restanti: 2200 kcal</span>
+        </div>
+        <div class="kcal-hero">
+          <span class="kcal-big tabular" id="kcal-big">0 / 2200 kcal</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="kcal-bar-fill" style="width: 0%"></div>
+        </div>
+        <div class="macro-grid tabular" id="macro-grid"></div>
+
+        <div class="health-action-row">
+          <button type="button" class="btn btn-primary" id="btn-open-scanner">📷 Scansiona Barcode</button>
+          <button type="button" class="btn" id="btn-open-new-product">+ Prodotto manuale</button>
+        </div>
+
+        <div class="meal-groups" id="meal-groups"></div>
+      </section>
+    </div>
+
+    <!-- Colonna destra: Libreria Prodotti + Ricerca Open Food Facts -->
+    <aside class="health-col">
+      <section class="panel-card" aria-label="Libreria Prodotti">
+        <div class="section-label">
+          <span>Prodotti &amp; Open Food Facts</span>
+          <span class="tabular" id="products-count">0 salvati</span>
+        </div>
+        <form class="product-search-bar" id="product-search-form">
+          <label class="sr-only" for="product-search-input">Cerca alimento o codice a barre</label>
+          <input
+            type="search"
+            id="product-search-input"
+            class="input"
+            placeholder="Cerca prodotto (es. Fage, Avena)..."
+            autocomplete="off"
+          />
+          <button type="button" class="btn btn-primary" id="btn-search-off">🌐 Online</button>
+        </form>
+        <div class="product-list" id="product-list"></div>
+      </section>
+    </aside>
+  </div>
+
+  <!-- BARRA DI NAVIGAZIONE INFERIORE (solo Mobile / iPhone, 5 tab comodi >= 44px) -->
   <nav class="mobile-bottom-nav" id="mobile-nav" aria-label="Menu principale mobile">
     <button type="button" class="nav-tab-btn nav-tab-btn--active" data-tab="day">
       <span>◷</span>
       <span>Giorno</span>
     </button>
-    <button type="button" class="nav-tab-btn" data-tab="quick">
+    <button type="button" class="nav-tab-btn" data-tab="health">
+      <span>💧</span>
+      <span>Salute</span>
+    </button>
+    <button type="button" class="nav-tab-btn" data-tab="tools">
       <span>⚡</span>
-      <span>Quick</span>
+      <span>Strumenti</span>
     </button>
     <button type="button" class="nav-tab-btn" data-tab="stats">
       <span>◔</span>
       <span>Stats</span>
     </button>
-    <button type="button" class="nav-tab-btn" data-tab="templates">
-      <span>▦</span>
-      <span>Template</span>
-    </button>
-    <button type="button" class="nav-tab-btn nav-tab-btn--cta" data-action="open-new-modal" aria-label="Nuovo blocco">
+    <button type="button" class="nav-tab-btn nav-tab-btn--cta" data-action="open-primary-cta" aria-label="Aggiungi rapido">
       <span>＋</span>
-      <span>Blocco</span>
+      <span>Nuovo</span>
     </button>
   </nav>
 
@@ -369,6 +480,196 @@
           <div class="modal-footer-right">
             <button type="button" class="btn btn-ghost" id="btn-cancel-auth">Annulla</button>
             <button type="submit" class="btn btn-primary" id="btn-submit-auth">Accedi</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE SCANNER CODICE A BARRE (Fotocamera iPhone + Input EAN) -->
+  <div class="modal-backdrop" id="barcode-modal" hidden role="dialog" aria-modal="true" aria-labelledby="barcode-modal-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 class="modal-title" id="barcode-modal-title">Scansiona Codice a Barre</h2>
+        <button type="button" class="btn btn-ghost" id="btn-close-barcode" aria-label="Chiudi">✕</button>
+      </div>
+
+      <div class="scanner-viewport">
+        <video id="barcode-video" class="scanner-video" playsinline muted autoplay></video>
+        <div class="scanner-reticle" aria-hidden="true"></div>
+      </div>
+
+      <p class="scanner-status" id="barcode-status">Avvio fotocamera...</p>
+
+      <form class="quick-form" id="barcode-manual-form">
+        <label class="sr-only" for="barcode-manual-input">Codice a barre manuale</label>
+        <input
+          type="text"
+          inputmode="numeric"
+          id="barcode-manual-input"
+          class="input tabular"
+          placeholder="Oppure digita il codice EAN (es. 8076800195057)"
+        />
+        <button type="submit" class="btn btn-primary">Cerca</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE GRAMMATURA & AGGIUNTA PASTO -->
+  <div class="modal-backdrop" id="meal-modal" hidden role="dialog" aria-modal="true" aria-labelledby="meal-product-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="meal-product-title">Prodotto</h2>
+          <p class="template-desc tabular" id="meal-product-sub">—</p>
+        </div>
+        <button type="button" class="btn btn-ghost" id="btn-close-meal" aria-label="Chiudi">✕</button>
+      </div>
+
+      <form class="form-grid" id="meal-form" novalidate>
+        <div class="form-row-2">
+          <div class="field">
+            <label class="field-label" for="meal-type-field">Pasto</label>
+            <select id="meal-type-field" class="select">
+              <option value="colazione">Colazione</option>
+              <option value="pranzo" selected>Pranzo</option>
+              <option value="cena">Cena</option>
+              <option value="spuntino">Spuntino</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="meal-grams-field">Grammatura (g)</label>
+            <input type="number" inputmode="decimal" step="1" min="1" id="meal-grams-field" class="input tabular" value="100" required />
+          </div>
+        </div>
+
+        <div class="grams-chips tabular" id="meal-grams-chips">
+          <button type="button" class="btn btn-compact" data-grams="50">50g</button>
+          <button type="button" class="btn btn-compact" data-grams="100">100g</button>
+          <button type="button" class="btn btn-compact" data-grams="150">150g</button>
+          <button type="button" class="btn btn-compact" data-grams="200">200g</button>
+        </div>
+
+        <div class="macro-preview-box tabular" id="meal-preview-box"></div>
+
+        <label class="checkbox-row" id="meal-save-library-wrap">
+          <input type="checkbox" id="meal-save-library" checked />
+          <span>Salva nella mia libreria prodotti (Cloud)</span>
+        </label>
+
+        <div class="form-error" id="meal-error" hidden></div>
+
+        <div class="modal-footer">
+          <div class="modal-footer-right">
+            <button type="button" class="btn btn-ghost" id="btn-cancel-meal">Annulla</button>
+            <button type="submit" class="btn btn-primary">Aggiungi al diario</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE NUOVO PRODOTTO MANUALE (VALORI PER 100G) -->
+  <div class="modal-backdrop" id="product-modal" hidden role="dialog" aria-modal="true" aria-labelledby="product-modal-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 class="modal-title" id="product-modal-title">Nuovo Prodotto (per 100g)</h2>
+        <button type="button" class="btn btn-ghost" id="btn-close-product" aria-label="Chiudi">✕</button>
+      </div>
+
+      <form class="form-grid" id="product-form" novalidate>
+        <div class="field">
+          <label class="field-label" for="prod-name">Nome alimento</label>
+          <input type="text" id="prod-name" class="input" placeholder="Es. Petto di pollo / Yogurt Greco 0%" required />
+        </div>
+
+        <div class="form-row-2">
+          <div class="field">
+            <label class="field-label" for="prod-brand">Marca (opzionale)</label>
+            <input type="text" id="prod-brand" class="input" placeholder="Es. Fage" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="prod-barcode">Barcode EAN (opzionale)</label>
+            <input type="text" inputmode="numeric" id="prod-barcode" class="input tabular" placeholder="80..." />
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="field">
+            <label class="field-label" for="prod-kcal">Kcal / 100g</label>
+            <input type="number" inputmode="decimal" step="0.1" min="0" id="prod-kcal" class="input tabular" required />
+          </div>
+          <div class="field">
+            <label class="field-label" for="prod-serving">Porzione standard (g)</label>
+            <input type="number" inputmode="decimal" step="1" min="1" id="prod-serving" class="input tabular" value="100" />
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="field">
+            <label class="field-label" for="prod-protein">Proteine (g / 100g)</label>
+            <input type="number" inputmode="decimal" step="0.1" min="0" id="prod-protein" class="input tabular" value="0" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="prod-carbs">Carboidrati (g / 100g)</label>
+            <input type="number" inputmode="decimal" step="0.1" min="0" id="prod-carbs" class="input tabular" value="0" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="prod-fat">Grassi (g / 100g)</label>
+          <input type="number" inputmode="decimal" step="0.1" min="0" id="prod-fat" class="input tabular" value="0" />
+        </div>
+
+        <div class="form-error" id="prod-error" hidden></div>
+
+        <div class="modal-footer">
+          <div class="modal-footer-right">
+            <button type="button" class="btn btn-ghost" id="btn-cancel-product">Annulla</button>
+            <button type="submit" class="btn btn-primary">Salva prodotto</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE TARGET GIORNALIERI SALUTE -->
+  <div class="modal-backdrop" id="health-targets-modal" hidden role="dialog" aria-modal="true" aria-labelledby="targets-modal-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 class="modal-title" id="targets-modal-title">Obiettivi Giornalieri Salute</h2>
+        <button type="button" class="btn btn-ghost" id="btn-close-targets" aria-label="Chiudi">✕</button>
+      </div>
+
+      <form class="form-grid" id="health-targets-form">
+        <div class="form-row-2">
+          <div class="field">
+            <label class="field-label" for="target-water">Acqua (ml)</label>
+            <input type="number" inputmode="numeric" step="100" min="500" max="10000" id="target-water" class="input tabular" required />
+          </div>
+          <div class="field">
+            <label class="field-label" for="target-kcal">Calorie (kcal)</label>
+            <input type="number" inputmode="numeric" step="50" min="800" max="8000" id="target-kcal" class="input tabular" required />
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="field">
+            <label class="field-label" for="target-protein">Proteine (g)</label>
+            <input type="number" inputmode="numeric" step="5" min="20" max="500" id="target-protein" class="input tabular" required />
+          </div>
+          <div class="field">
+            <label class="field-label" for="target-carbs">Carboidrati (g)</label>
+            <input type="number" inputmode="numeric" step="5" min="0" max="1000" id="target-carbs" class="input tabular" required />
+          </div>
+        </div>
+        <div class="field">
+          <label class="field-label" for="target-fat">Grassi (g)</label>
+          <input type="number" inputmode="numeric" step="5" min="10" max="300" id="target-fat" class="input tabular" required />
+        </div>
+        <div class="modal-footer">
+          <div class="modal-footer-right">
+            <button type="button" class="btn btn-ghost" id="btn-cancel-targets">Annulla</button>
+            <button type="submit" class="btn btn-primary">Salva obiettivi</button>
           </div>
         </div>
       </form>

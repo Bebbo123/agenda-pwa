@@ -15,7 +15,7 @@
  *   arrivare sempre freschi dal database PostgreSQL.
  */
 
-const CACHE_NAME = 'agenda-pwa-v3';
+const CACHE_NAME = 'agenda-pwa-v4';
 
 // Tutti i file essenziali dell'App Shell (percorsi relativi: funziona sia su Netlify sia su GitHub Pages!)
 const APP_SHELL_ASSETS = [
@@ -25,7 +25,9 @@ const APP_SHELL_ASSETS = [
   './styles/tokens.css',
   './styles/base.css',
   './styles/layout.css',
+  './styles/health.css',
   './src/main.js',
+  './src/controllers/HealthController.js',
   './src/models/TaskBlock.js',
   './src/models/DayAgenda.js',
   './src/models/QuickNote.js',
@@ -33,12 +35,19 @@ const APP_SHELL_ASSETS = [
   './src/models/WeeklyStats.js',
   './src/models/DailyReview.js',
   './src/models/FocusTimer.js',
+  './src/models/HydrationLog.js',
+  './src/models/FoodProduct.js',
+  './src/models/MealEntry.js',
   './src/services/supabaseClient.js',
   './src/services/CloudStorageService.js',
   './src/services/OfflineQueue.js',
   './src/services/PwaService.js',
   './src/services/ExportService.js',
+  './src/services/HealthCloudService.js',
+  './src/services/OpenFoodFactsService.js',
+  './src/services/BarcodeScannerService.js',
   './src/ui/AgendaUI.js',
+  './src/ui/HealthUI.js',
   './assets/icons/apple-touch-icon.png',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
@@ -83,8 +92,8 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
 
-  // Non mettiamo MAI in cache le chiamate a Supabase o CDN esterni di Auth
-  if (url.hostname.includes('supabase.co')) {
+  // Non mettiamo MAI in cache le chiamate a Supabase o Open Food Facts
+  if (url.hostname.includes('supabase.co') || url.hostname.includes('openfoodfacts.org')) {
     return;
   }
 
