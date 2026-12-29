@@ -288,6 +288,96 @@
   padding: 8px 2px;
 }
 
+/* --- FOCUS TIMER LIVE BANNER (Step 6) -------------------------------------- */
+
+.focus-banner {
+  background: var(--bg-surface);
+  border: 1px solid rgba(59, 130, 246, 0.55);
+  border-radius: var(--radius-lg);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.15);
+}
+
+.focus-banner[hidden] {
+  display: none;
+}
+
+.focus-banner-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.focus-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.focus-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #93C5FD;
+}
+
+.focus-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent-progress);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
+}
+
+.focus-title {
+  font-size: 0.94rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.focus-countdown {
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--accent-white);
+  flex-shrink: 0;
+}
+
+.focus-progress-track {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--bg-canvas);
+  overflow: hidden;
+}
+
+.focus-progress-fill {
+  height: 100%;
+  background: var(--accent-progress);
+  border-radius: 999px;
+  transition: width 0.4s linear;
+}
+
+.focus-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.focus-actions .btn-primary {
+  margin-left: auto;
+}
+
 /* --- TIMELINE 05:00 - 23:00 ------------------------------------------------ */
 
 .timeline-card {
@@ -301,8 +391,23 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-bottom: 12px;
   padding: 0 4px;
+}
+
+.timeline-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.input-search {
+  width: 150px;
+  min-height: var(--touch-min);
+  padding: 6px 10px;
+  font-size: 16px;
 }
 
 .timeline-container {
@@ -753,6 +858,109 @@
 .cat-stat-skipped {
   font-size: 0.7rem;
   color: var(--text-muted);
+}
+
+/* Backup & Export */
+.export-row {
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.export-actions {
+  display: flex;
+  gap: 6px;
+}
+
+/* Daily Review Serale */
+.review-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.energy-selector {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+.energy-btn {
+  min-height: var(--touch-min);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.energy-btn:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.energy-btn--active {
+  background: var(--accent-white);
+  color: #0B0C0E;
+  border-color: var(--accent-white);
+}
+
+/* Salvataggio Template Cloud */
+.save-tpl-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-canvas);
+}
+
+.save-tpl-form[hidden] {
+  display: none;
+}
+
+.save-tpl-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.template-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.template-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.65rem;
+  font-weight: 600;
+  border: 1px solid rgba(59, 130, 246, 0.5);
+  color: #93C5FD;
+  vertical-align: middle;
+}
+
+/* Azioni rapide dentro il modale blocco */
+.quick-actions-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.quick-actions-bar[hidden] {
+  display: none;
 }
 
 /* Quick Capture */

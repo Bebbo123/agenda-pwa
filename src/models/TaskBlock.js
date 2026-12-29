@@ -95,6 +95,19 @@ export class TaskBlock {
   }
 
   /**
+   * Operazione inversa di timeToMinutes: trasforma 570 in "09:30".
+   * Utile per spostare blocchi di ±15 min e cercare il primo slot libero.
+   */
+  static minutesToTime(totalMinutes) {
+    if (!Number.isFinite(totalMinutes) || totalMinutes < 0 || totalMinutes > 23 * 60 + 59) {
+      throw new Error(`Minuti fuori intervallo valido (0-1439): ${totalMinutes}.`);
+    }
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+    return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+  }
+
+  /**
    * Controlla che tutte le regole di integrità del blocco siano rispettate.
    * Se trova un problema, lancia un errore esplicito invece di lasciare dati corrotti.
    */
@@ -216,6 +229,44 @@ export class TaskBlock {
       this.startMinutes < otherBlock.endMinutes &&
       otherBlock.startMinutes < this.endMinutes
     );
+  }
+
+  /**
+   * Restituisce un NUOVO TaskBlock spostato di `deltaMinutes` (es. -15 o +15),
+   * mantenendo inalterata la durata e rispettando la fascia timeline 05:00-23:00.
+   */
+  shiftedBy(deltaMinutes, { minMinutes = 5 * 60, maxMinutes = 23 * 60 } = {}) {
+    const newStart = this.startMinutes + deltaMinutes;
+    const newEnd = this.endMinutes + deltaMinutes;
+
+    if (newStart < minMinutes || newEnd > maxMinutes) {
+      throw new Error('Impossibile spostare il blocco fuori dalla timeline (05:00 – 23:00).');
+    }
+
+    return new TaskBlock({
+      ...this.toJSON(),
+      startTime: TaskBlock.minutesToTime(newStart),
+      endTime: TaskBlock.minutesToTime(newEnd),
+    });
+  }
+
+  /**
+   * Restituisce un NUOVO TaskBlock con durata modificata di `deltaMinutes` (es. +15 / -15).
+   * Durata minima: 15 minuti; limite massimo fine: 23:00.
+   */
+  resizedBy(deltaMinutes, { minDuration = 15, maxMinutes = 23 * 60 } = {}) {
+    const newEnd = this.endMinutes + deltaMinutes;
+    if (newEnd - this.startMinutes < minDuration) {
+      throw new Error(`La durata minima di un blocco è ${minDuration} minuti.`);
+    }
+    if (newEnd > maxMinutes) {
+      throw new Error("Il blocco non può superare le 23:00.");
+    }
+
+    return new TaskBlock({
+      ...this.toJSON(),
+      endTime: TaskBlock.minutesToTime(newEnd),
+    });
   }
 
   /**

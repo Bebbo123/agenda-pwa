@@ -13,6 +13,8 @@
 import { supabase, isSupabaseConfigured } from './supabaseClient.js';
 import { TaskBlock } from '../models/TaskBlock.js';
 import { QuickNote } from '../models/QuickNote.js';
+import { DayTemplate } from '../models/DayTemplate.js';
+import { DailyReview } from '../models/DailyReview.js';
 
 export class CloudStorageService {
   constructor() {
@@ -212,8 +214,186 @@ export class CloudStorageService {
   }
 
   // ===========================================================================
-  // 4. TRADUTTORI PRIVATI (Mapping SQL snake_case <-> OOP camelCase)
+  // 4. TEMPLATE PERSONALIZZATI NEL CLOUD (CRUD su `day_templates`)
   // ===========================================================================
+
+  async loadCustomTemplates() {
+    const user = await this.requireUser();
+
+    const { data, error } = await this.client
+      .from('day_templates')
+      .select('*')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      if (this.isMissingTableError(error)) {
+        console.warn('[Cloud] Tabella day_templates non ancora creata: esegui supabase/schema_v2.sql');
+        return [];
+      }
+      throw new Error(`Errore caricamento template: ${error.message}`);
+    }
+
+    return data.map(
+      (row) =>
+        new DayTemplate({
+          id: row.id,
+          name: row.name,
+          description: row.description ?? '',
+          blocks: Array.isArray(row.blocks) ? row.blocks : [],
+          isCustom: true,
+        })
+    );
+  }
+
+  async saveCustomTemplate(template) {
+    const user = await this.requireUser();
+
+    const { error } = await this.client.from('day_templates').upsert(
+      {
+        id: template.id,
+        user_id: user.id,
+        name: template.name,
+        description: template.description,
+        blocks: template.blocks,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'id' }
+    );
+
+    if (error) {
+      if (this.isMissingTableError(error)) {
+        throw new Error('Esegui prima supabase/schema_v2.sql nel SQL Editor di Supabase per salvare i template nel cloud.');
+      }
+      throw new Error(`Errore salvataggio template: ${error.message}`);
+    }
+  }
+
+  async deleteCustomTemplate(templateId) {
+    const user = await this.requireUser();
+
+    const { error } = await this.client
+      .from('day_templates')
+      .delete()
+      .eq('user_id', user.id)
+      .eq('id', templateId);
+
+    if (error) throw new Error(`Errore eliminazione template: ${error.message}`);
+  }
+
+  // ===========================================================================
+  // 5. DAILY REVIEW SERALE (CRUD su `daily_reviews`)
+  // ===========================================================================
+
+  async loadReviewsForRange(startDate, endDate) {
+    const user = await this.requireUser();
+
+    const { data, error } = await this.client
+      .from('daily_reviews')
+      .select('*')
+      .eq('user_id', user.id)
+      .gte('agenda_date', startDate)
+      .lte('agenda_date', endDate);
+
+    if (error) {
+      if (this.isMissingTableError(error)) {
+        console.warn('[Cloud] Tabella daily_reviews non ancora creata: esegui supabase/schema_v2.sql');
+        return new Map();
+      }
+      throw new Error(`Errore caricamento Daily Review: ${error.message}`);
+    }
+
+    const reviewsByDate = new Map();
+    for (const row of data) {
+      reviewsByDate.set(
+        row.agenda_date,
+        new DailyReview({
+          id: row.id,
+          agendaDate: row.agenda_date,
+          energyScore: row.energy_score,
+          reflection: row.reflection ?? '',
+          updatedAt: row.updated_at,
+        })
+      );
+    }
+    return reviewsByDate;
+  }
+
+  async saveDailyReview(review) {
+    const user = await this.requireUser();
+
+    const { error } = await this.client.from('daily_reviews').upsert(
+      {
+        id: review.id,
+        user_id: user.id,
+        agenda_date: review.agendaDate,
+        energy_score: review.energyScore,
+        reflection: review.reflection,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'user_id,agenda_date' }
+    );
+
+    if (error) {
+      if (this.isMissingTableError(error)) {
+        throw new Error('Esegui prima supabase/schema_v2.sql nel SQL Editor di Supabase per salvare la Daily Review.');
+      }
+      throw new Error(`Errore salvataggio Daily Review: ${error.message}`);
+    }
+  }
+
+  // ===========================================================================
+  // 6. SUPABASE REALTIME (sincronizzazione live iPhone <-> PC via WebSocket)
+  // ===========================================================================
+
+  /**
+   * Apre un canale WebSocket Realtime sulle 4 tabelle dell'utente loggato.
+   * Restituisce una funzione `unsubscribe()` da chiamare al logout.
+   */
+  subscribeToRealtimeChanges(userId, onRemoteChange) {
+    if (!this.isConfigured || !userId) return () => {};
+
+    const tables = ['task_blocks', 'quick_notes', 'day_templates', 'daily_reviews'];
+    let channel = this.client.channel(`agenda-live-${userId}`);
+
+    for (const table of tables) {
+      channel = channel.on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table,
+          filter: `user_id=eq.${userId}`,
+        },
+        (payload) => onRemoteChange(table, payload)
+      );
+    }
+
+    channel.subscribe((status) => {
+      if (status === 'SUBSCRIBED') {
+        console.info('[Realtime] Canale live iPhone <-> PC attivo.');
+      }
+    });
+
+    return () => {
+      this.client.removeChannel(channel);
+    };
+  }
+
+  // ===========================================================================
+  // 7. TRADUTTORI PRIVATI (Mapping SQL snake_case <-> OOP camelCase)
+  // ===========================================================================
+
+  isMissingTableError(error) {
+    const code = error?.code ?? '';
+    const msg = String(error?.message ?? '').toLowerCase();
+    return (
+      code === '42P01' ||
+      code === 'PGRST205' ||
+      msg.includes('does not exist') ||
+      msg.includes('could not find the table')
+    );
+  }
 
   taskBlockToRow(userId, agendaDate, block) {
     return {

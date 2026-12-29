@@ -4,37 +4,46 @@
  * Il "Direttore d'orchestra" (Controller) dell'applicazione.
  *
  * Collega tutti i pilastri dell'architettura OOP:
- * 1. Modelli OOP (`DayAgenda`, `TaskBlock`, `QuickNote`, `DayTemplate`, `WeeklyStats`)
+ * 1. Modelli OOP (`DayAgenda`, `TaskBlock`, `QuickNote`, `DayTemplate`,
+ *    `WeeklyStats`, `DailyReview`, `FocusTimer`)
  * 2. Interfaccia (`AgendaUI`)
- * 3. Infrastruttura (`CloudStorageService`, `OfflineQueue`, `PwaService`)
+ * 3. Infrastruttura (`CloudStorageService`, `OfflineQueue`, `PwaService`, `ExportService`)
  *
- * Pattern usati:
- * - OPTIMISTIC UI: aggiorniamo subito i modelli e lo schermo (0 ms di attesa).
- * - OFFLINE-FIRST QUEUE: se manca la rete o Supabase fallisce temporaneamente,
- *   la modifica finisce in `OfflineQueue` (persistita su localStorage) e viene
- *   inviata in ordine FIFO non appena torna la connessione.
+ * Pattern applicati:
+ * - OPTIMISTIC UI: risposta immediata (0 ms) sui tap da iPhone.
+ * - OFFLINE-FIRST QUEUE: accoda le modifiche su localStorage con coalescing e flush FIFO.
+ * - REALTIME SYNC: canale WebSocket Supabase per aggiornamenti live iPhone <-> PC.
  */
 
 import { DayAgenda } from './models/DayAgenda.js';
-import { TASK_CATEGORIES, TASK_STATUSES } from './models/TaskBlock.js';
+import { TaskBlock, TASK_CATEGORIES, TASK_STATUSES } from './models/TaskBlock.js';
 import { QuickNote } from './models/QuickNote.js';
-import { DEFAULT_TEMPLATES } from './models/DayTemplate.js';
+import { DayTemplate, DEFAULT_TEMPLATES } from './models/DayTemplate.js';
 import { WeeklyStats } from './models/WeeklyStats.js';
+import { DailyReview } from './models/DailyReview.js';
+import { FocusTimer } from './models/FocusTimer.js';
 import { AgendaUI } from './ui/AgendaUI.js';
 import { CloudStorageService } from './services/CloudStorageService.js';
 import { OfflineQueue, OFFLINE_OPERATIONS } from './services/OfflineQueue.js';
 import { PwaService } from './services/PwaService.js';
+import { ExportService } from './services/ExportService.js';
 
 class AgendaApp {
   constructor() {
     this.currentDate = DayAgenda.getTodayISO();
     this.agendasByDate = new Map();
+    this.reviewsByDate = new Map();
     this.quickNotes = [];
-    this.templates = DEFAULT_TEMPLATES;
+    this.customTemplates = [];
+    this.searchQuery = '';
 
-    // Servizi Cloud, Coda Offline e PWA
+    // Servizi infrastrutturali
     this.storage = new CloudStorageService();
     this.offlineQueue = new OfflineQueue();
+    this.exporter = new ExportService();
+    this.unsubscribeRealtime = null;
+    this.realtimeDebounceTimer = null;
+
     this.pwa = new PwaService({
       offlineQueue: this.offlineQueue,
       onOnline: async ({ pendingCount }) => {
@@ -55,6 +64,16 @@ class AgendaApp {
       },
     });
 
+    // Focus Timer live (usa timestamp reali così resta preciso anche in background su iPhone)
+    this.focusTimer = new FocusTimer({
+      onTick: (snapshot) => {
+        if (this.ui) this.ui.renderFocusBanner(snapshot);
+      },
+      onComplete: ({ blockTitle }) => {
+        this.ui.showToast(`Focus completato: "${blockTitle}"! 🎯`);
+      },
+    });
+
     this.currentUser = null;
     this.syncState = 'local'; // 'local' | 'syncing' | 'synced' | 'offline' | 'error'
 
@@ -66,15 +85,28 @@ class AgendaApp {
       onSelectDate: (isoDate) => this.selectDate(isoDate),
       onShiftWeek: (deltaWeeks) => this.shiftWeek(deltaWeeks),
       onSelectCurrentWeek: () => this.selectDate(DayAgenda.getTodayISO()),
+      onSearchChange: (query) => this.setSearchQuery(query),
       onToggleBlockDone: (id) => this.toggleBlockDone(id),
       onCycleStatus: (id) => this.cycleStatus(id),
       onTogglePriority: (id) => this.togglePriority(id),
       onRequestEditBlock: (id) => this.openEditBlock(id),
       onSaveBlock: (payload) => this.saveBlock(payload),
       onDeleteBlock: (id) => this.deleteBlock(id),
+      onShiftBlock: (id, deltaMin) => this.shiftBlock(id, deltaMin),
+      onResizeBlock: (id, deltaMin) => this.resizeBlock(id, deltaMin),
+      onMoveBlockToTomorrow: (id) => this.moveBlockToTomorrow(id),
+      onStartFocus: (id) => this.startFocus(id),
+      onFocusToggle: () => this.toggleFocus(),
+      onFocusComplete: () => this.completeFocus(),
+      onFocusStop: () => this.stopFocus(),
       onAddQuickNote: (text) => this.addQuickNote(text),
       onDeleteQuickNote: (id) => this.deleteQuickNote(id),
       onApplyTemplate: (templateId) => this.applyTemplate(templateId),
+      onSaveCurrentDayAsTemplate: (meta) => this.saveCurrentDayAsTemplate(meta),
+      onDeleteCustomTemplate: (id) => this.deleteCustomTemplate(id),
+      onSaveDailyReview: (data) => this.saveDailyReview(data),
+      onExportJSON: () => this.exportJSON(),
+      onExportCSV: () => this.exportCSV(),
     });
 
     // Avvio PWA (Service Worker + monitor rete) e avvio asincrono Cloud
@@ -86,21 +118,27 @@ class AgendaApp {
       this.ui.refreshNowIndicator(this.currentDate);
     }, 60_000);
 
-    // Quando riapri l'app su iPhone o torni sulla scheda del PC, svuota eventuale coda e risincronizza
+    // Al ritorno sull'app (iPhone o PC), aggiorna timer e sincronizza dati freschi
     document.addEventListener('visibilitychange', async () => {
-      if (document.visibilityState === 'visible' && this.currentUser && this.pwa.isOnline) {
-        if (this.offlineQueue.getPendingCount() > 0) {
-          await this.flushOfflineQueue();
-        } else {
-          await this.syncFromCloud();
+      if (document.visibilityState === 'visible') {
+        if (this.focusTimer.isRunning && !this.focusTimer.isPaused) {
+          this.focusTimer.syncRemainingFromClock();
+          this.focusTimer.emitTick();
+        }
+        if (this.currentUser && this.pwa.isOnline) {
+          if (this.offlineQueue.getPendingCount() > 0) {
+            await this.flushOfflineQueue();
+          } else {
+            await this.syncFromCloud({ silent: true });
+          }
         }
       }
     });
   }
 
   /**
-   * Inizializzazione asincrona: controlla sessione Supabase, eventuale coda offline
-   * rimasta pendente da una sessione precedente e carica la settimana corrente.
+   * Inizializzazione asincrona: verifica sessione Supabase, svuota eventuale coda
+   * offline, attiva il canale Realtime e carica la settimana corrente.
    */
   async init() {
     if (!this.storage.isConfigured) {
@@ -111,11 +149,7 @@ class AgendaApp {
     }
 
     if (!this.pwa.isOnline) {
-      const pending = this.offlineQueue.getPendingCount();
-      this.setCloudStatus(
-        'offline',
-        pending > 0 ? `Offline (${pending} in coda)` : 'Offline (modalità cache)'
-      );
+      this.updateOfflineBadge();
       this.render();
     } else {
       this.setCloudStatus('syncing', 'Connessione al cloud...');
@@ -124,19 +158,15 @@ class AgendaApp {
     this.currentUser = await this.storage.getCurrentUser();
 
     if (this.currentUser) {
+      this.startRealtime();
       if (this.pwa.isOnline) {
-        // Se ci sono operazioni salvate offline prima della chiusura, le inviamo PRIMA di scaricare
         if (this.offlineQueue.getPendingCount() > 0) {
           await this.flushOfflineQueue();
         } else {
           await this.syncFromCloud();
         }
       } else {
-        const pending = this.offlineQueue.getPendingCount();
-        this.setCloudStatus(
-          'offline',
-          pending > 0 ? `Offline (${pending} in coda)` : 'Offline (modalità cache)'
-        );
+        this.updateOfflineBadge();
         this.render();
       }
     } else {
@@ -145,7 +175,7 @@ class AgendaApp {
       this.render();
     }
 
-    // Resta in ascolto di eventuali login/logout futuri
+    // Ascolta login / logout futuri
     this.storage.onAuthStateChange(async (user) => {
       const previousId = this.currentUser?.id ?? null;
       const nextId = user?.id ?? null;
@@ -153,14 +183,19 @@ class AgendaApp {
 
       this.currentUser = user;
       if (user) {
+        this.startRealtime();
         if (this.offlineQueue.getPendingCount() > 0) {
           await this.flushOfflineQueue();
         } else {
           await this.syncFromCloud();
         }
       } else {
+        this.stopRealtime();
+        this.focusTimer.stop();
         this.offlineQueue.clear();
         this.agendasByDate.clear();
+        this.reviewsByDate.clear();
+        this.customTemplates = [];
         this.quickNotes = [];
         this.seedDemoData();
         this.setCloudStatus('local', 'Disconnesso (demo)');
@@ -170,13 +205,40 @@ class AgendaApp {
   }
 
   // ===========================================================================
-  // AUTENTICAZIONE, CLOUD SYNC & CODA OFFLINE
+  // REALTIME WEBSOCKET, AUTENTICAZIONE, CLOUD SYNC & CODA OFFLINE
   // ===========================================================================
+
+  startRealtime() {
+    this.stopRealtime();
+    if (!this.currentUser) return;
+
+    this.unsubscribeRealtime = this.storage.subscribeToRealtimeChanges(
+      this.currentUser.id,
+      () => {
+        // Debounce: raggruppa eventuali raffiche di modifiche (es. applicazione template)
+        clearTimeout(this.realtimeDebounceTimer);
+        this.realtimeDebounceTimer = setTimeout(() => {
+          if (this.currentUser && this.pwa.isOnline && this.offlineQueue.getPendingCount() === 0) {
+            this.syncFromCloud({ silent: true });
+          }
+        }, 350);
+      }
+    );
+  }
+
+  stopRealtime() {
+    clearTimeout(this.realtimeDebounceTimer);
+    if (this.unsubscribeRealtime) {
+      this.unsubscribeRealtime();
+      this.unsubscribeRealtime = null;
+    }
+  }
 
   async handleAuthButtonClick() {
     if (this.currentUser) {
       const ok = window.confirm('Vuoi scollegare il tuo account da questo dispositivo?');
       if (!ok) return;
+      this.stopRealtime();
       this.offlineQueue.clear();
       await this.storage.signOut();
       this.ui.showToast('Account disconnesso');
@@ -200,12 +262,14 @@ class AgendaApp {
         return { needsEmailConfirmation: true };
       }
       this.currentUser = data.user;
+      this.startRealtime();
       await this.syncFromCloud();
       this.ui.showToast('Account creato e connesso! ☁️');
       return { needsEmailConfirmation: false };
     }
 
     this.currentUser = await this.storage.signIn(email, password);
+    this.startRealtime();
     if (this.offlineQueue.getPendingCount() > 0) {
       await this.flushOfflineQueue();
     } else {
@@ -216,9 +280,10 @@ class AgendaApp {
   }
 
   /**
-   * Scarica da Supabase i blocchi dell'intera settimana corrente + tutti gli appunti.
+   * Scarica in parallelo da Supabase i blocchi della settimana, gli appunti,
+   * i template personalizzati e le Daily Review della settimana.
    */
-  async syncFromCloud() {
+  async syncFromCloud({ silent = false } = {}) {
     if (!this.currentUser) return;
 
     if (!this.pwa.isOnline) {
@@ -227,24 +292,34 @@ class AgendaApp {
       return;
     }
 
-    this.setCloudStatus('syncing', 'Sincronizzazione...');
+    if (!silent) {
+      this.setCloudStatus('syncing', 'Sincronizzazione...');
+    }
 
     try {
       const { startDate, endDate } = this.getWeekBounds(this.currentDate);
 
-      // Promise.all esegue le 2 richieste di rete in parallelo
-      const [blocksByDate, notes] = await Promise.all([
+      const [blocksByDate, notes, customTemplates, reviewsByDate] = await Promise.all([
         this.storage.loadBlocksForRange(startDate, endDate),
         this.storage.loadQuickNotes(),
+        this.storage.loadCustomTemplates(),
+        this.storage.loadReviewsForRange(startDate, endDate),
       ]);
 
       for (const dayInfo of this.buildWeekDays()) {
         const dayBlocks = blocksByDate.get(dayInfo.date) ?? [];
         this.agendasByDate.set(dayInfo.date, new DayAgenda(dayInfo.date, dayBlocks));
+
+        if (reviewsByDate.has(dayInfo.date)) {
+          this.reviewsByDate.set(dayInfo.date, reviewsByDate.get(dayInfo.date));
+        } else {
+          this.reviewsByDate.delete(dayInfo.date);
+        }
       }
 
       this.quickNotes = notes;
-      this.setCloudStatus('synced', 'Cloud sincronizzato');
+      this.customTemplates = customTemplates;
+      this.setCloudStatus('synced', 'Cloud Live');
       this.render();
     } catch (error) {
       console.error('Errore syncFromCloud:', error);
@@ -253,16 +328,12 @@ class AgendaApp {
         this.updateOfflineBadge();
       } else {
         this.setCloudStatus('error', 'Errore di rete');
-        this.ui.showToast(error.message);
+        if (!silent) this.ui.showToast(error.message);
       }
       this.render();
     }
   }
 
-  /**
-   * Svuota la OfflineQueue inviando le operazioni in ordine FIFO a Supabase,
-   * poi riallinea lo stato locale con `syncFromCloud()`.
-   */
   async flushOfflineQueue() {
     if (!this.currentUser || !this.pwa.isOnline) {
       this.updateOfflineBadge();
@@ -278,11 +349,9 @@ class AgendaApp {
 
     if (result.remainingCount === 0) {
       if (result.flushedCount > 0) {
-        this.ui.showToast(
-          `Sincronizzate ${result.flushedCount} modifiche offline ☁️`
-        );
+        this.ui.showToast(`Sincronizzate ${result.flushedCount} modifiche offline ☁️`);
       }
-      await this.syncFromCloud();
+      await this.syncFromCloud({ silent: true });
       return true;
     }
 
@@ -291,23 +360,12 @@ class AgendaApp {
     return false;
   }
 
-  /**
-   * Invia un'operazione al Cloud; se siamo offline, se la coda ha già elementi
-   * (per preservare l'ordine FIFO) o se la chiamata fallisce per errore di rete,
-   * salva l'operazione in `OfflineQueue` senza perdere nulla!
-   *
-   * @param {Function} cloudAction - Funzione async da eseguire subito quando online
-   * @param {Function} enqueueFallback - Funzione che accoda le operazioni in `this.offlineQueue`
-   */
   async pushToCloud(cloudAction, enqueueFallback) {
     if (!this.currentUser) return;
 
-    // Se siamo già offline o abbiamo operazioni precedenti in coda, accodiamo per rispettare l'ordine FIFO
     if (!this.pwa.isOnline || this.offlineQueue.getPendingCount() > 0) {
       enqueueFallback();
       this.updateOfflineBadge();
-
-      // Se siamo tornati online nel frattempo, proviamo subito a svuotare la coda
       if (this.pwa.isOnline) {
         await this.flushOfflineQueue();
       }
@@ -317,14 +375,12 @@ class AgendaApp {
     this.setCloudStatus('syncing', 'Salvataggio...');
     try {
       await cloudAction();
-      this.setCloudStatus('synced', 'Cloud sincronizzato');
+      this.setCloudStatus('synced', 'Cloud Live');
     } catch (error) {
       console.warn('Salvataggio cloud fallito, accodo offline:', error);
       enqueueFallback();
       this.updateOfflineBadge();
-      this.ui.showToast(
-        `Salvato offline (${this.offlineQueue.getPendingCount()} in coda)`
-      );
+      this.ui.showToast(`Salvato offline (${this.offlineQueue.getPendingCount()} in coda)`);
     }
   }
 
@@ -335,7 +391,7 @@ class AgendaApp {
     } else if (!this.pwa.isOnline) {
       this.setCloudStatus('offline', 'Offline (modalità cache)');
     } else if (this.currentUser) {
-      this.setCloudStatus('synced', 'Cloud sincronizzato');
+      this.setCloudStatus('synced', 'Cloud Live');
     }
   }
 
@@ -353,6 +409,10 @@ class AgendaApp {
       this.agendasByDate.set(isoDate, new DayAgenda(isoDate));
     }
     return this.agendasByDate.get(isoDate);
+  }
+
+  getAllTemplates() {
+    return [...this.customTemplates, ...DEFAULT_TEMPLATES];
   }
 
   seedDemoData() {
@@ -397,14 +457,23 @@ class AgendaApp {
     ];
   }
 
-  shiftDate(deltaDays) {
-    const [year, month, day] = this.currentDate.split('-').map(Number);
+  addDaysISO(isoDate, deltaDays) {
+    const [year, month, day] = isoDate.split('-').map(Number);
     const d = new Date(year, month - 1, day + deltaDays);
-    this.selectDate(this.toISODate(d));
+    return this.toISODate(d);
+  }
+
+  shiftDate(deltaDays) {
+    this.selectDate(this.addDaysISO(this.currentDate, deltaDays));
   }
 
   shiftWeek(deltaWeeks) {
     this.shiftDate(deltaWeeks * 7);
+  }
+
+  setSearchQuery(query) {
+    this.searchQuery = query;
+    this.ui.renderTimeline(this.getAgenda(), this.searchQuery);
   }
 
   async selectDate(isoDate) {
@@ -412,7 +481,6 @@ class AgendaApp {
     this.currentDate = isoDate;
     this.render();
 
-    // Se abbiamo cambiato settimana e siamo loggati online, scarichiamo i blocchi della nuova settimana
     const nextWeek = this.getWeekBounds(isoDate).startDate;
     if (this.currentUser && previousWeek !== nextWeek && this.pwa.isOnline) {
       await this.syncFromCloud();
@@ -521,6 +589,9 @@ class AgendaApp {
   }
 
   deleteBlock(id) {
+    if (this.focusTimer.blockId === id) {
+      this.focusTimer.stop();
+    }
     this.getAgenda().removeBlock(id);
     this.render();
     this.ui.showToast('Blocco eliminato');
@@ -534,6 +605,159 @@ class AgendaApp {
         )
     );
   }
+
+  // --- AZIONI RAPIDE IPHONE (±15m, Durata, Rimanda a domani) -----------------
+
+  shiftBlock(id, deltaMinutes) {
+    const agenda = this.getAgenda();
+    const updated = agenda.shiftBlock(id, deltaMinutes);
+    this.render();
+    this.ui.showToast(`Spostato a ${updated.startTime}–${updated.endTime}`);
+    this.pushToCloud(
+      () => this.storage.saveBlock(agenda.date, updated),
+      () =>
+        this.offlineQueue.enqueue(
+          OFFLINE_OPERATIONS.UPSERT_BLOCK,
+          `block:${updated.id}`,
+          { agendaDate: agenda.date, block: updated.toJSON() }
+        )
+    );
+    return updated;
+  }
+
+  resizeBlock(id, deltaMinutes) {
+    const agenda = this.getAgenda();
+    const updated = agenda.resizeBlock(id, deltaMinutes);
+    this.render();
+    this.ui.showToast(`Durata: ${updated.formattedDuration} (${updated.startTime}–${updated.endTime})`);
+    this.pushToCloud(
+      () => this.storage.saveBlock(agenda.date, updated),
+      () =>
+        this.offlineQueue.enqueue(
+          OFFLINE_OPERATIONS.UPSERT_BLOCK,
+          `block:${updated.id}`,
+          { agendaDate: agenda.date, block: updated.toJSON() }
+        )
+    );
+    return updated;
+  }
+
+  /**
+   * Sposta un blocco al primo slot libero di domani (mantenendo stesso UUID,
+   * così su Supabase basta un singolo upsert atomico!).
+   */
+  moveBlockToTomorrow(id) {
+    const todayAgenda = this.getAgenda();
+    const block = todayAgenda.getBlockById(id);
+    if (!block) return;
+
+    const tomorrowISO = this.addDaysISO(todayAgenda.date, 1);
+    const tomorrowAgenda = this.getAgenda(tomorrowISO);
+
+    const freeSlot = tomorrowAgenda.findFirstFreeSlot(block.durationMinutes, block.startTime);
+    if (!freeSlot) {
+      throw new Error('Domani non ha slot liberi sufficienti per questo blocco.');
+    }
+
+    // Se domani ha già 3 priorità, spostiamo il blocco togliendo la stella per rispettare il limite
+    const keepPriority = block.isPriority && tomorrowAgenda.getTopPriorities().length < 3;
+
+    const movedBlock = new TaskBlock({
+      ...block.toJSON(),
+      startTime: freeSlot.startTime,
+      endTime: freeSlot.endTime,
+      status: TASK_STATUSES.TODO,
+      isPriority: keepPriority,
+    });
+
+    tomorrowAgenda.addBlock(movedBlock);
+    todayAgenda.removeBlock(id);
+
+    if (this.focusTimer.blockId === id) {
+      this.focusTimer.stop();
+    }
+
+    this.render();
+    this.ui.showToast(`Rimandato a domani (${freeSlot.startTime}–${freeSlot.endTime}) ↷`);
+
+    this.pushToCloud(
+      () => this.storage.saveBlock(tomorrowISO, movedBlock),
+      () =>
+        this.offlineQueue.enqueue(
+          OFFLINE_OPERATIONS.UPSERT_BLOCK,
+          `block:${movedBlock.id}`,
+          { agendaDate: tomorrowISO, block: movedBlock.toJSON() }
+        )
+    );
+  }
+
+  // --- FOCUS TIMER LIVE ------------------------------------------------------
+
+  startFocus(blockId) {
+    const agenda = this.getAgenda();
+    const block = agenda.getBlockById(blockId);
+    if (!block) return;
+
+    // Porta automaticamente il blocco su "In corso" se era ancora "Da fare"
+    if (block.status === TASK_STATUSES.TODO) {
+      block.setStatus(TASK_STATUSES.IN_PROGRESS);
+      this.pushToCloud(
+        () => this.storage.saveBlock(agenda.date, block),
+        () =>
+          this.offlineQueue.enqueue(
+            OFFLINE_OPERATIONS.UPSERT_BLOCK,
+            `block:${block.id}`,
+            { agendaDate: agenda.date, block: block.toJSON() }
+          )
+      );
+    }
+
+    this.focusTimer.start(block);
+    this.render();
+    this.ui.showToast(`Focus avviato su "${block.title}" ▶`);
+  }
+
+  toggleFocus() {
+    if (this.focusTimer.isPaused) {
+      this.focusTimer.resume();
+    } else {
+      this.focusTimer.pause();
+    }
+  }
+
+  completeFocus() {
+    const activeId = this.focusTimer.blockId;
+    if (!activeId) return;
+
+    // Cerca il blocco nella giornata corrente (o in quelle caricate in memoria)
+    for (const agenda of this.agendasByDate.values()) {
+      const block = agenda.getBlockById(activeId);
+      if (block) {
+        block.setStatus(TASK_STATUSES.DONE);
+        this.pushToCloud(
+          () => this.storage.saveBlock(agenda.date, block),
+          () =>
+            this.offlineQueue.enqueue(
+              OFFLINE_OPERATIONS.UPSERT_BLOCK,
+              `block:${block.id}`,
+              { agendaDate: agenda.date, block: block.toJSON() }
+            )
+        );
+        break;
+      }
+    }
+
+    this.focusTimer.stop();
+    this.render();
+    this.ui.showToast('Blocco completato! Ottimo focus ✓');
+  }
+
+  stopFocus() {
+    this.focusTimer.stop();
+    this.ui.renderFocusBanner(this.focusTimer.getSnapshot());
+  }
+
+  // --- QUICK CAPTURE ---------------------------------------------------------
 
   addQuickNote(text) {
     try {
@@ -570,8 +794,10 @@ class AgendaApp {
     );
   }
 
+  // --- TEMPLATE (PREDEFINITI + PERSONALIZZATI NEL CLOUD) ---------------------
+
   applyTemplate(templateId) {
-    const template = this.templates.find((t) => t.id === templateId);
+    const template = this.getAllTemplates().find((t) => t.id === templateId);
     if (!template) return;
 
     const agenda = this.getAgenda();
@@ -592,7 +818,6 @@ class AgendaApp {
     this.pushToCloud(
       () => this.storage.replaceDayBlocks(agenda.date, createdBlocks),
       () => {
-        // Scomponiamo il template nelle operazioni atomiche supportate da OfflineQueue
         for (const oldBlock of previousBlocks) {
           this.offlineQueue.enqueue(
             OFFLINE_OPERATIONS.DELETE_BLOCK,
@@ -610,6 +835,112 @@ class AgendaApp {
         }
       }
     );
+  }
+
+  saveCurrentDayAsTemplate({ name, description }) {
+    try {
+      const agenda = this.getAgenda();
+      const newTemplate = DayTemplate.fromDayAgenda(agenda, { name, description });
+      this.customTemplates.unshift(newTemplate);
+      this.render();
+      this.ui.showToast(`Template "${newTemplate.name}" salvato!`);
+
+      this.pushToCloud(
+        () => this.storage.saveCustomTemplate(newTemplate),
+        () =>
+          this.offlineQueue.enqueue(
+            OFFLINE_OPERATIONS.UPSERT_TEMPLATE,
+            `template:${newTemplate.id}`,
+            { template: newTemplate.toJSON() },
+            { createdOffline: true }
+          )
+      );
+      return true;
+    } catch (error) {
+      this.ui.showToast(error.message);
+      return false;
+    }
+  }
+
+  deleteCustomTemplate(templateId) {
+    const target = this.customTemplates.find((t) => t.id === templateId);
+    if (!target) return;
+    if (!window.confirm(`Vuoi eliminare il template personalizzato "${target.name}"?`)) return;
+
+    this.customTemplates = this.customTemplates.filter((t) => t.id !== templateId);
+    this.render();
+    this.ui.showToast(`Template "${target.name}" eliminato`);
+
+    this.pushToCloud(
+      () => this.storage.deleteCustomTemplate(templateId),
+      () =>
+        this.offlineQueue.enqueue(
+          OFFLINE_OPERATIONS.DELETE_TEMPLATE,
+          `template:${templateId}`,
+          { templateId }
+        )
+    );
+  }
+
+  // --- DAILY REVIEW SERALE ---------------------------------------------------
+
+  saveDailyReview({ energyScore, reflection }) {
+    try {
+      const existing = this.reviewsByDate.get(this.currentDate);
+      const review = new DailyReview({
+        id: existing?.id ?? null,
+        agendaDate: this.currentDate,
+        energyScore,
+        reflection,
+      });
+
+      this.reviewsByDate.set(this.currentDate, review);
+      this.render();
+      this.ui.showToast(`Daily Review salvata (${review.energyScore}/5 · ${review.energyLabel})`);
+
+      this.pushToCloud(
+        () => this.storage.saveDailyReview(review),
+        () =>
+          this.offlineQueue.enqueue(
+            OFFLINE_OPERATIONS.UPSERT_REVIEW,
+            `review:${review.agendaDate}`,
+            { review: review.toJSON() }
+          )
+      );
+    } catch (error) {
+      this.ui.showToast(error.message);
+    }
+  }
+
+  // --- EXPORT BACKUP JSON / CSV ----------------------------------------------
+
+  buildExportPayload() {
+    const { startDate, endDate } = this.getWeekBounds(this.currentDate);
+    const weekDays = this.buildWeekDays();
+    const agendas = weekDays.map((d) => this.getAgenda(d.date));
+    const reviews = weekDays
+      .map((d) => this.reviewsByDate.get(d.date))
+      .filter(Boolean);
+
+    return {
+      startDate,
+      endDate,
+      agendas,
+      quickNotes: this.quickNotes,
+      customTemplates: this.customTemplates,
+      reviews,
+      weeklyStats: this.buildWeeklyStats(),
+    };
+  }
+
+  exportJSON() {
+    this.exporter.exportWeekAsJSON(this.buildExportPayload());
+    this.ui.showToast('Backup JSON scaricato');
+  }
+
+  exportCSV() {
+    this.exporter.exportWeekAsCSV(this.buildExportPayload());
+    this.ui.showToast('File CSV settimanale scaricato');
   }
 
   // ===========================================================================
@@ -657,7 +988,6 @@ class AgendaApp {
     return days;
   }
 
-  /** Raccoglie tutti i blocchi della settimana corrente e istanzia `WeeklyStats`. */
   buildWeeklyStats() {
     const { startDate, endDate } = this.getWeekBounds(this.currentDate);
     const weekDays = this.buildWeekDays();
@@ -679,7 +1009,10 @@ class AgendaApp {
       weekDays: this.buildWeekDays(),
       weeklyStats: this.buildWeeklyStats(),
       quickNotes: this.quickNotes,
-      templates: this.templates,
+      templates: this.getAllTemplates(),
+      dailyReview: this.reviewsByDate.get(this.currentDate) ?? null,
+      focusSnapshot: this.focusTimer.getSnapshot(),
+      searchQuery: this.searchQuery,
     });
   }
 }

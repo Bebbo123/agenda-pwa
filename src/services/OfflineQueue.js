@@ -17,6 +17,8 @@
 
 import { TaskBlock } from '../models/TaskBlock.js';
 import { QuickNote } from '../models/QuickNote.js';
+import { DayTemplate } from '../models/DayTemplate.js';
+import { DailyReview } from '../models/DailyReview.js';
 
 export const OFFLINE_QUEUE_STORAGE_KEY = 'agenda_pwa_offline_queue_v1';
 
@@ -25,6 +27,9 @@ export const OFFLINE_OPERATIONS = Object.freeze({
   DELETE_BLOCK: 'delete_block',
   UPSERT_NOTE: 'upsert_note',
   DELETE_NOTE: 'delete_note',
+  UPSERT_TEMPLATE: 'upsert_template',
+  DELETE_TEMPLATE: 'delete_template',
+  UPSERT_REVIEW: 'upsert_review',
 });
 
 const VALID_OPERATIONS = new Set(Object.values(OFFLINE_OPERATIONS));
@@ -97,10 +102,12 @@ export class OfflineQueue {
       const existing = this.items[existingIndex];
       const isNewDelete =
         type === OFFLINE_OPERATIONS.DELETE_BLOCK ||
-        type === OFFLINE_OPERATIONS.DELETE_NOTE;
+        type === OFFLINE_OPERATIONS.DELETE_NOTE ||
+        type === OFFLINE_OPERATIONS.DELETE_TEMPLATE;
       const isExistingUpsert =
         existing.type === OFFLINE_OPERATIONS.UPSERT_BLOCK ||
-        existing.type === OFFLINE_OPERATIONS.UPSERT_NOTE;
+        existing.type === OFFLINE_OPERATIONS.UPSERT_NOTE ||
+        existing.type === OFFLINE_OPERATIONS.UPSERT_TEMPLATE;
 
       // Caso 1: entità creata offline e poi eliminata prima di sincronizzare -> annulla tutto!
       if (isExistingUpsert && isNewDelete && existing.createdOffline) {
@@ -220,6 +227,20 @@ export class OfflineQueue {
       }
       case OFFLINE_OPERATIONS.DELETE_NOTE: {
         await cloudStorageService.deleteQuickNote(item.payload.noteId);
+        return;
+      }
+      case OFFLINE_OPERATIONS.UPSERT_TEMPLATE: {
+        const tpl = DayTemplate.fromJSON(item.payload.template);
+        await cloudStorageService.saveCustomTemplate(tpl);
+        return;
+      }
+      case OFFLINE_OPERATIONS.DELETE_TEMPLATE: {
+        await cloudStorageService.deleteCustomTemplate(item.payload.templateId);
+        return;
+      }
+      case OFFLINE_OPERATIONS.UPSERT_REVIEW: {
+        const review = DailyReview.fromJSON(item.payload.review);
+        await cloudStorageService.saveDailyReview(review);
         return;
       }
       default:

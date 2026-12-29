@@ -1,29 +1,28 @@
 /**
  * DayTemplate.js
  * -----------------------------------------------------------------------------
- * Modella un template giornaliero riutilizzabile (es. "Feriale", "Weekend").
- * Con un solo tap permette di popolare una giornata vuota (o sostituirla)
- * con una routine già strutturata.
+ * Modella un template giornaliero riutilizzabile (sia predefinito come "Feriale"
+ * / "Weekend", sia personalizzato dall'utente e sincronizzato su Supabase).
  */
 
-import { TASK_CATEGORIES } from './TaskBlock.js';
+import { TaskBlock, TASK_CATEGORIES } from './TaskBlock.js';
 
 export class DayTemplate {
-  constructor({ id, name, description = '', blocks = [] }) {
-    if (!id || !name) {
-      throw new Error('Un DayTemplate richiede almeno id e name.');
+  constructor({ id = null, name, description = '', blocks = [], isCustom = false }) {
+    this.id = id ?? TaskBlock.generateId();
+    this.name = typeof name === 'string' ? name.trim() : '';
+    this.description = typeof description === 'string' ? description.trim() : '';
+    this.blocks = Array.isArray(blocks) ? blocks : [];
+    this.isCustom = Boolean(isCustom);
+
+    if (!this.name) {
+      throw new Error('Il nome del template non può essere vuoto.');
     }
-    this.id = id;
-    this.name = name;
-    this.description = description;
-    this.blocks = blocks; // Lista di configurazioni { title, startTime, endTime, category, isPriority }
   }
 
   /**
-   * Applica questo template a un'istanza di DayAgenda.
-   * @param {import('./DayAgenda.js').DayAgenda} agenda
-   * @param {Object} options
-   * @param {boolean} options.replaceExisting - Se true svuota prima la giornata
+   * Applica questo template a un'istanza di DayAgenda creando nuovi TaskBlock
+   * con UUID freschi (così ogni giornata resta indipendente).
    */
   applyTo(agenda, { replaceExisting = true } = {}) {
     if (replaceExisting) {
@@ -32,30 +31,70 @@ export class DayTemplate {
 
     const createdBlocks = [];
     for (const templateBlock of this.blocks) {
-      // Creiamo un NUOVO blocco (senza id) così ogni giornata ha i propri UUID univoci
       const created = agenda.addBlock({
         title: templateBlock.title,
         startTime: templateBlock.startTime,
         endTime: templateBlock.endTime,
         category: templateBlock.category ?? TASK_CATEGORIES.FOCUS,
         isPriority: Boolean(templateBlock.isPriority),
+        notes: templateBlock.notes ?? '',
       });
       createdBlocks.push(created);
     }
 
     return createdBlocks;
   }
+
+  /**
+   * Metodo Factory: trasforma i blocchi della giornata corrente in un nuovo
+   * DayTemplate personalizzato pronto per essere salvato su Supabase!
+   */
+  static fromDayAgenda(agenda, { name, description = '' }) {
+    if (!agenda || agenda.blocks.length === 0) {
+      throw new Error('Aggiungi almeno un blocco alla giornata prima di salvarla come template.');
+    }
+
+    const templateBlocks = agenda.blocks.map((block) => ({
+      title: block.title,
+      startTime: block.startTime,
+      endTime: block.endTime,
+      category: block.category,
+      isPriority: block.isPriority,
+      notes: block.notes,
+    }));
+
+    return new DayTemplate({
+      name,
+      description: description || `Creato dalla giornata del ${agenda.date}`,
+      blocks: templateBlocks,
+      isCustom: true,
+    });
+  }
+
+  toJSON() {
+    return {
+      id: this.id,
+      name: this.name,
+      description: this.description,
+      blocks: this.blocks,
+      isCustom: this.isCustom,
+    };
+  }
+
+  static fromJSON(raw) {
+    return new DayTemplate(raw);
+  }
 }
 
 /**
- * Template pronti all'uso per iniziare subito (nello Step 3 potremo anche
- * salvarne di personalizzati su Supabase).
+ * Template predefiniti di sistema (sempre disponibili, non eliminabili).
  */
 export const DEFAULT_TEMPLATES = Object.freeze([
   new DayTemplate({
     id: 'weekday',
     name: 'Feriale',
     description: 'Deep work mattutino, lavoro operativo, allenamento e chiusura serale.',
+    isCustom: false,
     blocks: [
       { title: 'Routine mattutina + Mobilità', startTime: '06:30', endTime: '07:30', category: TASK_CATEGORIES.HEALTH },
       { title: 'Deep Work — Blocco #1', startTime: '08:30', endTime: '11:00', category: TASK_CATEGORIES.FOCUS, isPriority: true },
@@ -70,6 +109,7 @@ export const DEFAULT_TEMPLATES = Object.freeze([
     id: 'weekend',
     name: 'Weekend',
     description: 'Ritmo disteso: sport, progetto personale, tempo libero e pianificazione.',
+    isCustom: false,
     blocks: [
       { title: 'Colazione lenta & Caffè', startTime: '08:00', endTime: '09:00', category: TASK_CATEGORIES.PERSONAL },
       { title: 'Allenamento lungo / Aria aperta', startTime: '09:30', endTime: '11:00', category: TASK_CATEGORIES.HEALTH, isPriority: true },

@@ -12,6 +12,7 @@
 
 import { DayAgenda } from '../models/DayAgenda.js';
 import { TASK_STATUSES } from '../models/TaskBlock.js';
+import { ENERGY_LABELS } from '../models/DailyReview.js';
 
 const TIMELINE_START_HOUR = 5;   // 05:00
 const TIMELINE_END_HOUR = 23;    // 23:00
@@ -32,6 +33,8 @@ export class AgendaUI {
     this.handlers = handlers;
     this.activeMobileTab = 'day';
     this.authMode = 'signin'; // 'signin' | 'signup'
+    this.selectedEnergy = 3;
+    this.searchQuery = '';
     this.toastTimer = null;
 
     // Raccogliamo tutti i riferimenti agli elementi HTML una sola volta (cache DOM)
@@ -58,7 +61,17 @@ export class AgendaUI {
 
       timelineHours: document.getElementById('timeline-hours'),
       timelineTrack: document.getElementById('timeline-track'),
+      timelineSearch: document.getElementById('timeline-search'),
       btnNewBlockDesktop: document.getElementById('btn-new-block-desktop'),
+
+      // Focus Timer Banner
+      focusBanner: document.getElementById('focus-banner'),
+      focusBlockTitle: document.getElementById('focus-block-title'),
+      focusCountdown: document.getElementById('focus-countdown'),
+      focusProgressFill: document.getElementById('focus-progress-fill'),
+      btnFocusToggle: document.getElementById('btn-focus-toggle'),
+      btnFocusComplete: document.getElementById('btn-focus-complete'),
+      btnFocusStop: document.getElementById('btn-focus-stop'),
 
       weekStrip: document.getElementById('week-strip'),
       plannedTotal: document.getElementById('planned-total'),
@@ -68,6 +81,14 @@ export class AgendaUI {
       statsCategories: document.getElementById('stats-categories'),
       btnPrevWeek: document.getElementById('btn-prev-week'),
       btnCurrWeek: document.getElementById('btn-curr-week'),
+      btnExportJson: document.getElementById('btn-export-json'),
+      btnExportCsv: document.getElementById('btn-export-csv'),
+
+      // Daily Review
+      reviewForm: document.getElementById('review-form'),
+      reviewEnergyGroup: document.getElementById('review-energy-group'),
+      reviewEnergyLabel: document.getElementById('review-energy-label'),
+      reviewReflection: document.getElementById('review-reflection'),
 
       quickCount: document.getElementById('quick-count'),
       quickForm: document.getElementById('quick-form'),
@@ -75,12 +96,19 @@ export class AgendaUI {
       quickList: document.getElementById('quick-list'),
 
       templateList: document.getElementById('template-list'),
+      btnToggleSaveTpl: document.getElementById('btn-toggle-save-tpl'),
+      btnCancelSaveTpl: document.getElementById('btn-cancel-save-tpl'),
+      saveTemplateForm: document.getElementById('save-template-form'),
+      tplNameInput: document.getElementById('tpl-name-input'),
+      tplDescInput: document.getElementById('tpl-desc-input'),
+
       mobileNav: document.getElementById('mobile-nav'),
 
       // Modale
       modal: document.getElementById('block-modal'),
       modalTitle: document.getElementById('modal-title'),
       blockForm: document.getElementById('block-form'),
+      blockQuickActions: document.getElementById('block-quick-actions'),
       fieldId: document.getElementById('field-id'),
       fieldNoteId: document.getElementById('field-note-id'),
       fieldTitle: document.getElementById('field-title'),
@@ -154,8 +182,17 @@ export class AgendaUI {
     this.el.btnToday.addEventListener('click', () => this.handlers.onSelectDate(DayAgenda.getTodayISO()));
     this.el.btnNextDay.addEventListener('click', () => this.handlers.onShiftDate(1));
 
-    // Nuovo blocco (bottone desktop)
+    // Nuovo blocco (bottone desktop) + ricerca live timeline
     this.el.btnNewBlockDesktop.addEventListener('click', () => this.openCreateModal());
+    this.el.timelineSearch.addEventListener('input', (event) => {
+      this.searchQuery = event.target.value;
+      this.handlers.onSearchChange(this.searchQuery);
+    });
+
+    // Eventi Focus Timer Banner
+    this.el.btnFocusToggle.addEventListener('click', () => this.handlers.onFocusToggle());
+    this.el.btnFocusComplete.addEventListener('click', () => this.handlers.onFocusComplete());
+    this.el.btnFocusStop.addEventListener('click', () => this.handlers.onFocusStop());
 
     // Event Delegation sulle Top 3 Priorità
     this.el.prioritiesList.addEventListener('click', (event) => {
@@ -177,6 +214,13 @@ export class AgendaUI {
       if (priorityBtn) {
         event.stopPropagation();
         this.handlers.onTogglePriority(priorityBtn.dataset.id);
+        return;
+      }
+
+      const focusBtn = event.target.closest('[data-action="start-focus"]');
+      if (focusBtn) {
+        event.stopPropagation();
+        this.handlers.onStartFocus(focusBtn.dataset.id);
         return;
       }
 
@@ -202,9 +246,26 @@ export class AgendaUI {
       this.handlers.onSelectDate(dayBtn.dataset.date);
     });
 
-    // Switcher Statistiche Settimanali (Settimana precedente / Corrente)
+    // Switcher Statistiche Settimanali + Export JSON/CSV
     this.el.btnPrevWeek.addEventListener('click', () => this.handlers.onShiftWeek(-1));
     this.el.btnCurrWeek.addEventListener('click', () => this.handlers.onSelectCurrentWeek());
+    this.el.btnExportJson.addEventListener('click', () => this.handlers.onExportJSON());
+    this.el.btnExportCsv.addEventListener('click', () => this.handlers.onExportCSV());
+
+    // Daily Review Serale
+    this.el.reviewEnergyGroup.addEventListener('click', (event) => {
+      const btn = event.target.closest('[data-energy]');
+      if (!btn) return;
+      this.setEnergySelection(Number(btn.dataset.energy));
+    });
+
+    this.el.reviewForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      this.handlers.onSaveDailyReview({
+        energyScore: this.selectedEnergy,
+        reflection: this.el.reviewReflection.value,
+      });
+    });
 
     // Quick Capture: aggiunta e azioni sugli appunti
     this.el.quickForm.addEventListener('submit', (event) => {
@@ -231,11 +292,74 @@ export class AgendaUI {
       }
     });
 
-    // Template giornalieri
+    // Template giornalieri (applica + elimina personalizzato + salva giornata come template)
     this.el.templateList.addEventListener('click', (event) => {
+      const deleteBtn = event.target.closest('[data-delete-template-id]');
+      if (deleteBtn) {
+        this.handlers.onDeleteCustomTemplate(deleteBtn.dataset.deleteTemplateId);
+        return;
+      }
       const applyBtn = event.target.closest('[data-template-id]');
       if (!applyBtn) return;
       this.handlers.onApplyTemplate(applyBtn.dataset.templateId);
+    });
+
+    this.el.btnToggleSaveTpl.addEventListener('click', () => {
+      this.el.saveTemplateForm.hidden = !this.el.saveTemplateForm.hidden;
+      if (!this.el.saveTemplateForm.hidden) {
+        this.el.tplNameInput.focus();
+      }
+    });
+
+    this.el.btnCancelSaveTpl.addEventListener('click', () => {
+      this.el.saveTemplateForm.hidden = true;
+      this.el.saveTemplateForm.reset();
+    });
+
+    this.el.saveTemplateForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const name = this.el.tplNameInput.value.trim();
+      const description = this.el.tplDescInput.value.trim();
+      if (!name) return;
+      const saved = this.handlers.onSaveCurrentDayAsTemplate({ name, description });
+      if (saved) {
+        this.el.saveTemplateForm.reset();
+        this.el.saveTemplateForm.hidden = true;
+      }
+    });
+
+    // Azioni rapide dentro il modale blocco (±15m, Durata, Focus, Rimanda a domani)
+    this.el.blockQuickActions.addEventListener('click', (event) => {
+      const btn = event.target.closest('[data-quick-action]');
+      const id = this.el.fieldId.value;
+      if (!btn || !id) return;
+
+      const action = btn.dataset.quickAction;
+      this.hideFormError();
+
+      try {
+        if (action === 'shift-back') {
+          const updated = this.handlers.onShiftBlock(id, -15);
+          if (updated) this.syncModalTimes(updated);
+        } else if (action === 'shift-forward') {
+          const updated = this.handlers.onShiftBlock(id, 15);
+          if (updated) this.syncModalTimes(updated);
+        } else if (action === 'shrink') {
+          const updated = this.handlers.onResizeBlock(id, -15);
+          if (updated) this.syncModalTimes(updated);
+        } else if (action === 'extend') {
+          const updated = this.handlers.onResizeBlock(id, 15);
+          if (updated) this.syncModalTimes(updated);
+        } else if (action === 'start-focus') {
+          this.handlers.onStartFocus(id);
+          this.closeModal();
+        } else if (action === 'move-tomorrow') {
+          this.handlers.onMoveBlockToTomorrow(id);
+          this.closeModal();
+        }
+      } catch (error) {
+        this.showFormError(error.message);
+      }
     });
 
     // Navigazione inferiore mobile
@@ -284,14 +408,33 @@ export class AgendaUI {
   /**
    * Metodo principale chiamato dal controller ogni volta che lo stato cambia.
    */
-  render({ agenda, weekDays, weeklyStats, quickNotes, templates }) {
+  render({ agenda, weekDays, weeklyStats, quickNotes, templates, dailyReview, focusSnapshot, searchQuery = '' }) {
     this.renderHeader(agenda);
     this.renderPriorities(agenda);
-    this.renderTimeline(agenda);
+    this.renderFocusBanner(focusSnapshot);
+    this.renderTimeline(agenda, searchQuery);
     this.renderWeekStrip(weekDays, agenda.date, agenda.getTotalPlannedMinutes());
     this.renderWeeklyStats(weeklyStats);
+    this.renderDailyReview(dailyReview);
     this.renderQuickNotes(quickNotes);
     this.renderTemplates(templates);
+  }
+
+  /** Aggiorna il banner live del Focus Timer e il titolo della scheda browser. */
+  renderFocusBanner(snapshot) {
+    if (!snapshot || !snapshot.active) {
+      this.el.focusBanner.hidden = true;
+      document.title = 'Agenda — Time-Blocking';
+      return;
+    }
+
+    this.el.focusBanner.hidden = false;
+    this.el.focusBlockTitle.textContent = snapshot.blockTitle;
+    this.el.focusCountdown.textContent = snapshot.formattedRemaining;
+    this.el.focusProgressFill.style.width = `${snapshot.progressPercent}%`;
+    this.el.btnFocusToggle.textContent = snapshot.isPaused ? 'Riprendi' : 'Pausa';
+
+    document.title = `${snapshot.formattedRemaining} — ${snapshot.blockTitle}`;
   }
 
   renderHeader(agenda) {
@@ -349,7 +492,7 @@ export class AgendaUI {
       .join('');
   }
 
-  renderTimeline(agenda) {
+  renderTimeline(agenda, searchQuery = '') {
     const startMinutesBase = TIMELINE_START_HOUR * 60;
     const endMinutesBase = TIMELINE_END_HOUR * 60;
 
@@ -361,8 +504,10 @@ export class AgendaUI {
       );
     }
 
-    // 2. Blocchi posizionati matematicamente in base all'orario
-    const blocksHtml = agenda.blocks
+    // 2. Blocchi filtrati (se ricerca attiva) e posizionati matematicamente
+    const visibleBlocks = searchQuery ? agenda.searchBlocks(searchQuery) : agenda.blocks;
+
+    const blocksHtml = visibleBlocks
       .filter((b) => b.endMinutes > startMinutesBase && b.startMinutes < endMinutesBase)
       .map((block) => {
         const clampedStart = Math.max(block.startMinutes, startMinutesBase);
@@ -370,6 +515,11 @@ export class AgendaUI {
 
         const topPx = ((clampedStart - startMinutesBase) / 60) * HOUR_HEIGHT_PX;
         const heightPx = Math.max(40, ((clampedEnd - clampedStart) / 60) * HOUR_HEIGHT_PX - 4);
+
+        const focusTrigger =
+          block.status === TASK_STATUSES.IN_PROGRESS
+            ? `<button type="button" class="block-icon-btn" data-action="start-focus" data-id="${block.id}" aria-label="Avvia Focus Timer" title="Avvia Focus Timer">▶</button>`
+            : '';
 
         return `
           <article
@@ -388,6 +538,7 @@ export class AgendaUI {
               </div>
             </div>
             <div class="task-block-actions">
+              ${focusTrigger}
               <button
                 type="button"
                 class="block-icon-btn ${block.isPriority ? 'block-icon-btn--priority' : ''}"
@@ -581,16 +732,45 @@ export class AgendaUI {
       .join('');
   }
 
+  renderDailyReview(review) {
+    const score = review ? review.energyScore : 3;
+    const reflection = review ? review.reflection : '';
+    this.setEnergySelection(score);
+    // Evita di sovrascrivere il campo mentre l'utente ci sta digitando dentro
+    if (document.activeElement !== this.el.reviewReflection) {
+      this.el.reviewReflection.value = reflection;
+    }
+  }
+
+  setEnergySelection(score) {
+    this.selectedEnergy = score;
+    const label = ENERGY_LABELS[score] ?? 'Stabile';
+    this.el.reviewEnergyLabel.textContent = `Energia: ${score}/5 · ${label}`;
+    this.el.reviewEnergyGroup.querySelectorAll('[data-energy]').forEach((btn) => {
+      btn.classList.toggle('energy-btn--active', Number(btn.dataset.energy) === score);
+    });
+  }
+
   renderTemplates(templates) {
     this.el.templateList.innerHTML = templates
       .map(
         (tpl) => `
         <div class="template-card">
           <div class="template-info">
-            <span class="template-name">${this.escapeHtml(tpl.name)}</span>
+            <span class="template-name">
+              ${this.escapeHtml(tpl.name)}
+              ${tpl.isCustom ? '<span class="template-badge">Cloud</span>' : ''}
+            </span>
             <span class="template-desc">${this.escapeHtml(tpl.description)} (${tpl.blocks.length} blocchi)</span>
           </div>
-          <button type="button" class="btn" data-template-id="${tpl.id}">Applica</button>
+          <div class="template-card-actions">
+            <button type="button" class="btn btn-compact" data-template-id="${tpl.id}">Applica</button>
+            ${
+              tpl.isCustom
+                ? `<button type="button" class="btn btn-ghost btn-compact" data-delete-template-id="${tpl.id}" aria-label="Elimina template">✕</button>`
+                : ''
+            }
+          </div>
         </div>
       `
       )
@@ -610,6 +790,7 @@ export class AgendaUI {
     this.el.fieldStatus.value = TASK_STATUSES.TODO;
     this.el.fieldPriority.checked = false;
     this.el.fieldNotes.value = '';
+    this.el.blockQuickActions.hidden = true;
     this.el.btnDeleteBlock.hidden = true;
     this.hideFormError();
 
@@ -628,10 +809,16 @@ export class AgendaUI {
     this.el.fieldStatus.value = block.status;
     this.el.fieldPriority.checked = block.isPriority;
     this.el.fieldNotes.value = block.notes;
+    this.el.blockQuickActions.hidden = false;
     this.el.btnDeleteBlock.hidden = false;
     this.hideFormError();
 
     this.el.modal.hidden = false;
+  }
+
+  syncModalTimes(block) {
+    this.el.fieldStart.value = block.startTime;
+    this.el.fieldEnd.value = block.endTime;
   }
 
   closeModal() {

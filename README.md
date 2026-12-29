@@ -5,9 +5,9 @@ Web App / PWA personale di agenda e time-blocking ad alto contrasto (dark mode),
 ## Stack Tecnologico
 
 - **Frontend:** HTML5 + CSS3 (Mobile-First, Design Tokens) + JavaScript ES6+ (`type="module"`, Classi reali, zero build step)
-- **PWA & Resilienza Offline:** `manifest.json` + Service Worker (`sw.js`) + `PwaService.js` + `OfflineQueue.js` (`localStorage` + coalescing + flush FIFO)
-- **Analytics:** `WeeklyStats.js` (calcolo settimanale per categoria, pianificato vs completato)
-- **Backend & Cloud Sync:** Supabase (Auth + PostgreSQL con Row Level Security)
+- **PWA & Resilienza Offline:** `manifest.json` + Service Worker (`sw.js`, v3) + `PwaService.js` + `OfflineQueue.js` (`localStorage` + coalescing + flush FIFO)
+- **Produttività Avanzata:** `FocusTimer.js` (countdown preciso in background + avviso Web Audio), azioni rapide (`±15m`, `Rimanda a domani`), ricerca live, `DayTemplate.js` personalizzati nel Cloud, `DailyReview.js` serale, `WeeklyStats.js` e `ExportService.js` (JSON/CSV)
+- **Backend & Cloud Sync:** Supabase (Auth + PostgreSQL con Row Level Security + **Realtime WebSocket** live iPhone ↔ PC)
 - **Deploy Continuo:** GitHub + Netlify (`netlify.toml`, HTTPS automatico gratuito)
 
 ## Mappa delle Cartelle

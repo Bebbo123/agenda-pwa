@@ -74,11 +74,40 @@
         </section>
       </header>
 
+      <!-- Live Focus Timer Banner (visibile solo quando una sessione Focus è attiva) -->
+      <section class="focus-banner" id="focus-banner" hidden aria-label="Focus Timer attivo">
+        <div class="focus-banner-top">
+          <div class="focus-info">
+            <span class="focus-kicker"><span class="focus-live-dot" aria-hidden="true"></span> FOCUS IN CORSO</span>
+            <span class="focus-title" id="focus-block-title">—</span>
+          </div>
+          <span class="focus-countdown tabular" id="focus-countdown">00:00</span>
+        </div>
+        <div class="focus-progress-track">
+          <div class="focus-progress-fill" id="focus-progress-fill" style="width: 0%"></div>
+        </div>
+        <div class="focus-actions">
+          <button type="button" class="btn btn-compact" id="btn-focus-toggle">Pausa</button>
+          <button type="button" class="btn btn-primary btn-compact" id="btn-focus-complete">✓ Completa</button>
+          <button type="button" class="btn btn-ghost btn-compact" id="btn-focus-stop" aria-label="Chiudi timer">✕</button>
+        </div>
+      </section>
+
       <!-- Timeline Time-Blocking -->
       <section class="timeline-card" aria-label="Timeline giornaliera">
         <div class="timeline-toolbar">
           <span class="section-label">Timeline 05:00 – 23:00</span>
-          <button type="button" class="btn btn-primary" id="btn-new-block-desktop">+ Blocco</button>
+          <div class="timeline-toolbar-actions">
+            <label class="sr-only" for="timeline-search">Cerca blocchi del giorno</label>
+            <input
+              type="search"
+              id="timeline-search"
+              class="input input-search"
+              placeholder="Cerca..."
+              autocomplete="off"
+            />
+            <button type="button" class="btn btn-primary" id="btn-new-block-desktop">+ Blocco</button>
+          </div>
         </div>
 
         <div class="timeline-container">
@@ -114,6 +143,39 @@
 
         <div class="stats-kpi-grid tabular" id="stats-kpi-grid"></div>
         <div class="stats-categories" id="stats-categories"></div>
+
+        <!-- Backup & Export settimanale -->
+        <div class="export-row">
+          <span class="section-label">Backup</span>
+          <div class="export-actions">
+            <button type="button" class="btn btn-compact" id="btn-export-json">JSON</button>
+            <button type="button" class="btn btn-compact" id="btn-export-csv">CSV</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Daily Review Serale (Step 6) -->
+      <section class="panel-card mobile-hidden" data-panel="stats" aria-label="Daily Review serale">
+        <div class="section-label">
+          <span>Daily Review</span>
+          <span class="tabular" id="review-energy-label">Energia: 3/5 · Stabile</span>
+        </div>
+        <form class="review-form" id="review-form">
+          <div class="energy-selector" id="review-energy-group" role="radiogroup" aria-label="Livello energia">
+            <button type="button" class="energy-btn tabular" data-energy="1">1</button>
+            <button type="button" class="energy-btn tabular" data-energy="2">2</button>
+            <button type="button" class="energy-btn tabular energy-btn--active" data-energy="3">3</button>
+            <button type="button" class="energy-btn tabular" data-energy="4">4</button>
+            <button type="button" class="energy-btn tabular" data-energy="5">5</button>
+          </div>
+          <label class="sr-only" for="review-reflection">Riflessione della giornata</label>
+          <textarea
+            id="review-reflection"
+            class="textarea"
+            placeholder="Cosa ha funzionato oggi? Cosa migliorare domani?"
+          ></textarea>
+          <button type="submit" class="btn btn-primary" id="btn-save-review">Salva Review</button>
+        </form>
       </section>
 
       <!-- Quick Capture (Appunti lampo) -->
@@ -137,12 +199,33 @@
         <div class="quick-list" id="quick-list"></div>
       </section>
 
-      <!-- Template Giornalieri -->
+      <!-- Template Giornalieri (Predefiniti + Personalizzati Cloud) -->
       <section class="panel-card mobile-hidden" data-panel="templates" aria-label="Template giornalieri">
         <div class="section-label">
           <span>Template rapidi</span>
-          <span>1 tap</span>
+          <button type="button" class="btn btn-compact" id="btn-toggle-save-tpl">+ Salva giornata</button>
         </div>
+
+        <form class="save-tpl-form" id="save-template-form" hidden>
+          <input
+            type="text"
+            id="tpl-name-input"
+            class="input"
+            placeholder="Nome template (es. Giornata Studio)"
+            required
+          />
+          <input
+            type="text"
+            id="tpl-desc-input"
+            class="input"
+            placeholder="Breve descrizione (opzionale)"
+          />
+          <div class="save-tpl-actions">
+            <button type="button" class="btn btn-ghost btn-compact" id="btn-cancel-save-tpl">Annulla</button>
+            <button type="submit" class="btn btn-primary btn-compact">Salva nel Cloud</button>
+          </div>
+        </form>
+
         <div class="template-list" id="template-list"></div>
       </section>
     </aside>
@@ -183,6 +266,16 @@
       <form class="form-grid" id="block-form" novalidate>
         <input type="hidden" id="field-id" />
         <input type="hidden" id="field-note-id" />
+
+        <!-- Azioni rapide su blocco esistente (Step 6: ±15m, Focus, Rimanda a domani) -->
+        <div class="quick-actions-bar" id="block-quick-actions" hidden>
+          <button type="button" class="btn btn-compact tabular" data-quick-action="shift-back" title="Anticipa di 15 min">← −15m</button>
+          <button type="button" class="btn btn-compact tabular" data-quick-action="shift-forward" title="Posticipa di 15 min">+15m →</button>
+          <button type="button" class="btn btn-compact tabular" data-quick-action="shrink" title="Riduci durata di 15 min">Dur −15m</button>
+          <button type="button" class="btn btn-compact tabular" data-quick-action="extend" title="Estendi durata di 15 min">Dur +15m</button>
+          <button type="button" class="btn btn-compact" data-quick-action="start-focus">▶ Focus</button>
+          <button type="button" class="btn btn-compact" data-quick-action="move-tomorrow">↷ Domani</button>
+        </div>
 
         <div class="field">
           <label class="field-label" for="field-title">Titolo</label>

@@ -142,6 +142,97 @@ export class DayAgenda {
     return this.blocks.reduce((sum, block) => sum + block.durationMinutes, 0);
   }
 
+  /**
+   * Sposta un blocco esistente di `deltaMinutes` (es. -15 / +15) verificando
+   * che non vada in sovrapposizione con altri blocchi della giornata.
+   */
+  shiftBlock(id, deltaMinutes) {
+    const existing = this.getBlockById(id);
+    if (!existing) throw new Error(`Nessun blocco trovato con id "${id}".`);
+
+    const shifted = existing.shiftedBy(deltaMinutes);
+    return this.updateBlock(id, {
+      startTime: shifted.startTime,
+      endTime: shifted.endTime,
+    });
+  }
+
+  /**
+   * Estende o riduce la durata di un blocco esistente di `deltaMinutes` (±15 min)
+   * verificando che non invada il blocco successivo.
+   */
+  resizeBlock(id, deltaMinutes) {
+    const existing = this.getBlockById(id);
+    if (!existing) throw new Error(`Nessun blocco trovato con id "${id}".`);
+
+    const resized = existing.resizedBy(deltaMinutes);
+    return this.updateBlock(id, { endTime: resized.endTime });
+  }
+
+  /**
+   * Trova il primo slot orario libero in questa giornata per un blocco di
+   * `durationMinutes` minuti (usato da "Rimanda a domani").
+   * Prova prima `preferredStartTime` (es. stessa ora di oggi) e poi scansiona
+   * la timeline a passi di 15 minuti dalle 05:00 alle 23:00.
+   *
+   * @returns {{ startTime: string, endTime: string } | null}
+   */
+  findFirstFreeSlot(durationMinutes, preferredStartTime = '09:00', { minHour = 5, maxHour = 23 } = {}) {
+    const minMinutes = minHour * 60;
+    const maxMinutes = maxHour * 60;
+    const preferredStart = TaskBlock.timeToMinutes(preferredStartTime);
+
+    const isSlotFree = (candidateStart) => {
+      const candidateEnd = candidateStart + durationMinutes;
+      if (candidateStart < minMinutes || candidateEnd > maxMinutes) return false;
+      const probe = new TaskBlock({
+        title: '__probe__',
+        startTime: TaskBlock.minutesToTime(candidateStart),
+        endTime: TaskBlock.minutesToTime(candidateEnd),
+      });
+      return !this.hasOverlap(probe);
+    };
+
+    // 1. Tentativo preferito: stessa fascia oraria di origine
+    if (!Number.isNaN(preferredStart) && isSlotFree(preferredStart)) {
+      return {
+        startTime: TaskBlock.minutesToTime(preferredStart),
+        endTime: TaskBlock.minutesToTime(preferredStart + durationMinutes),
+      };
+    }
+
+    // 2. Scansione ordinata a passi di 15 minuti (dalle 08:00 prima, poi 05:00-08:00)
+    const scanOrder = [];
+    for (let m = Math.max(minMinutes, 8 * 60); m + durationMinutes <= maxMinutes; m += 15) {
+      scanOrder.push(m);
+    }
+    for (let m = minMinutes; m < Math.min(8 * 60, maxMinutes); m += 15) {
+      scanOrder.push(m);
+    }
+
+    for (const startMin of scanOrder) {
+      if (isSlotFree(startMin)) {
+        return {
+          startTime: TaskBlock.minutesToTime(startMin),
+          endTime: TaskBlock.minutesToTime(startMin + durationMinutes),
+        };
+      }
+    }
+
+    return null;
+  }
+
+  /** Filtra i blocchi per testo su titolo o note (ricerca rapida). */
+  searchBlocks(query) {
+    const normalized = typeof query === 'string' ? query.trim().toLowerCase() : '';
+    if (!normalized) return this.blocks;
+    return this.blocks.filter(
+      (b) =>
+        b.title.toLowerCase().includes(normalized) ||
+        b.notes.toLowerCase().includes(normalized)
+    );
+  }
+
   /** Rimuove un blocco tramite il suo id. Restituisce true se trovato ed eliminato. */
   removeBlock(id) {
     const initialLength = this.blocks.length;

@@ -15,7 +15,7 @@
  *   arrivare sempre freschi dal database PostgreSQL.
  */
 
-const CACHE_NAME = 'agenda-pwa-v2';
+const CACHE_NAME = 'agenda-pwa-v3';
 
 // Tutti i file essenziali dell'App Shell (percorsi relativi: funziona sia su Netlify sia su GitHub Pages!)
 const APP_SHELL_ASSETS = [
@@ -31,10 +31,13 @@ const APP_SHELL_ASSETS = [
   './src/models/QuickNote.js',
   './src/models/DayTemplate.js',
   './src/models/WeeklyStats.js',
+  './src/models/DailyReview.js',
+  './src/models/FocusTimer.js',
   './src/services/supabaseClient.js',
   './src/services/CloudStorageService.js',
   './src/services/OfflineQueue.js',
   './src/services/PwaService.js',
+  './src/services/ExportService.js',
   './src/ui/AgendaUI.js',
   './assets/icons/apple-touch-icon.png',
   './assets/icons/icon-192.png',
