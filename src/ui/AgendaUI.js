@@ -368,6 +368,8 @@ export class AgendaUI {
       if (ctaBtn) {
         if (this.activeMobileTab === 'health') {
           this.handlers.onOpenScanner();
+        } else if (this.activeMobileTab === 'kakebo') {
+          this.handlers.onOpenNewFinanceEntry();
         } else {
           this.openCreateModal();
         }
@@ -972,10 +974,9 @@ export class AgendaUI {
   // --- NAVIGAZIONE MOBILE & FEEDBACK -----------------------------------------
 
   setWorkspace(workspaceName) {
-    const agendaView = document.getElementById('workspace-agenda');
-    const healthView = document.getElementById('workspace-health');
-    if (agendaView) agendaView.hidden = workspaceName !== 'agenda';
-    if (healthView) healthView.hidden = workspaceName !== 'health';
+    document.querySelectorAll('.workspace-view').forEach((view) => {
+      view.hidden = view.dataset.workspace !== workspaceName;
+    });
 
     document.querySelectorAll('[data-workspace-tab]').forEach((btn) => {
       btn.classList.toggle('workspace-tab-btn--active', btn.dataset.workspaceTab === workspaceName);
@@ -991,21 +992,20 @@ export class AgendaUI {
       btn.classList.toggle('nav-tab-btn--active', btn.dataset.tab === tabName);
     });
 
-    // Passa al workspace corretto (Salute vs Agenda)
-    if (tabName === 'health') {
-      this.setWorkspace('health');
+    if (tabName === 'health' || tabName === 'kakebo') {
+      this.setWorkspace(tabName);
       return;
     }
 
     this.setWorkspace('agenda');
 
-    // Su mobile `tools` mostra insieme Quick Capture, Settimana e Template
+    // Su mobile `more` mostra i pannelli secondari (Quick Capture, Settimana, Template, Stats, Review)
     const panels = document.querySelectorAll('[data-panel]');
     panels.forEach((panel) => {
       const pName = panel.dataset.panel;
       const isVisible =
-        tabName === 'tools'
-          ? pName === 'quick' || pName === 'templates'
+        tabName === 'more'
+          ? pName !== 'day'
           : pName === tabName;
       panel.classList.toggle('mobile-hidden', !isVisible);
     });

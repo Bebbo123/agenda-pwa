@@ -22,6 +22,7 @@
   <link rel="stylesheet" href="./styles/base.css" />
   <link rel="stylesheet" href="./styles/layout.css" />
   <link rel="stylesheet" href="./styles/health.css" />
+  <link rel="stylesheet" href="./styles/kakebo.css" />
 </head>
 <body>
   <!-- SWITCHER WORKSPACE SUPERIORE (visibile su PC >= 1024px) -->
@@ -34,6 +35,10 @@
       <button type="button" class="workspace-tab-btn" data-workspace-tab="health">
         <span>💧</span>
         <span>Salute &amp; Macros</span>
+      </button>
+      <button type="button" class="workspace-tab-btn" data-workspace-tab="kakebo">
+        <span>€</span>
+        <span>Kakebo &amp; PAC</span>
       </button>
     </nav>
   </header>
@@ -342,6 +347,74 @@
     </aside>
   </div>
 
+  <!-- ===================================================================== -->
+  <!-- WORKSPACE KAKEBO: ENTRATE, SPESE, ABBONAMENTI & PIANO DI ACCUMULO     -->
+  <!-- ===================================================================== -->
+  <div class="kakebo-shell workspace-view" id="workspace-kakebo" data-workspace="kakebo" hidden>
+    <div class="kakebo-col">
+      <!-- Header mese + Nuovo movimento -->
+      <div class="health-day-bar">
+        <div class="date-heading">
+          <span class="date-kicker">KAKEBO &amp; BILANCIO</span>
+          <h2 class="date-title" id="kakebo-month-title">—</h2>
+        </div>
+        <div class="date-nav">
+          <button type="button" class="btn" id="btn-kakebo-prev" aria-label="Mese precedente">‹</button>
+          <button type="button" class="btn" id="btn-kakebo-curr">Mese</button>
+          <button type="button" class="btn" id="btn-kakebo-next" aria-label="Mese successivo">›</button>
+          <button type="button" class="btn btn-primary" id="btn-kakebo-new-entry">+ Voce</button>
+        </div>
+      </div>
+
+      <!-- 4 KPI Kakebo -->
+      <div class="kakebo-kpi-grid tabular" id="kakebo-kpi-grid"></div>
+
+      <!-- 4 Pilastri Kakebo -->
+      <section class="panel-card" aria-label="Pilastri Kakebo">
+        <div class="section-label">
+          <span>Come spendi (4 Pilastri Kakebo)</span>
+          <span>% sulle spese</span>
+        </div>
+        <div class="pillar-list" id="kakebo-pillar-list"></div>
+      </section>
+
+      <!-- Lista Movimenti del mese -->
+      <section class="panel-card" aria-label="Movimenti del mese">
+        <div class="section-label">
+          <span>Movimenti del mese</span>
+          <span class="tabular" id="kakebo-entry-count">0 voci</span>
+        </div>
+        <div class="filter-chips" id="kakebo-filter-chips">
+          <button type="button" class="filter-chip filter-chip--active" data-fin-filter="all">Tutti</button>
+          <button type="button" class="filter-chip" data-fin-filter="income">Entrate</button>
+          <button type="button" class="filter-chip" data-fin-filter="expense">Spese</button>
+          <button type="button" class="filter-chip" data-fin-filter="saving">PAC</button>
+        </div>
+        <div class="entry-list" id="kakebo-entry-list"></div>
+      </section>
+    </div>
+
+    <!-- Colonna destra: Piano di Accumulo (PAC) + Abbonamenti -->
+    <aside class="kakebo-col">
+      <section class="panel-card" aria-label="Piano di Accumulo">
+        <div class="section-label">
+          <span>Piano di Accumulo (PAC)</span>
+          <button type="button" class="btn btn-compact" id="btn-kakebo-new-pac">+ Obiettivo</button>
+        </div>
+        <div class="pac-list" id="kakebo-pac-list"></div>
+      </section>
+
+      <section class="panel-card" aria-label="Abbonamenti e spese fisse">
+        <div class="section-label">
+          <span>Abbonamenti &amp; Spese fisse</span>
+          <button type="button" class="btn btn-compact" id="btn-kakebo-new-sub">+ Aggiungi</button>
+        </div>
+        <div class="subs-summary-banner" id="kakebo-subs-banner"></div>
+        <div class="subs-list" id="kakebo-subs-list"></div>
+      </section>
+    </aside>
+  </div>
+
   <!-- BARRA DI NAVIGAZIONE INFERIORE (solo Mobile / iPhone, 5 tab comodi >= 44px) -->
   <nav class="mobile-bottom-nav" id="mobile-nav" aria-label="Menu principale mobile">
     <button type="button" class="nav-tab-btn nav-tab-btn--active" data-tab="day">
@@ -352,13 +425,13 @@
       <span>💧</span>
       <span>Salute</span>
     </button>
-    <button type="button" class="nav-tab-btn" data-tab="tools">
-      <span>⚡</span>
-      <span>Strumenti</span>
+    <button type="button" class="nav-tab-btn" data-tab="kakebo">
+      <span>€</span>
+      <span>Kakebo</span>
     </button>
-    <button type="button" class="nav-tab-btn" data-tab="stats">
-      <span>◔</span>
-      <span>Stats</span>
+    <button type="button" class="nav-tab-btn" data-tab="more">
+      <span>▦</span>
+      <span>Altro</span>
     </button>
     <button type="button" class="nav-tab-btn nav-tab-btn--cta" data-action="open-primary-cta" aria-label="Aggiungi rapido">
       <span>＋</span>
@@ -670,6 +743,178 @@
           <div class="modal-footer-right">
             <button type="button" class="btn btn-ghost" id="btn-cancel-targets">Annulla</button>
             <button type="submit" class="btn btn-primary">Salva obiettivi</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE NUOVO MOVIMENTO KAKEBO -->
+  <div class="modal-backdrop" id="finance-entry-modal" hidden role="dialog" aria-modal="true" aria-labelledby="fin-entry-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 class="modal-title" id="fin-entry-title">Nuovo Movimento</h2>
+        <button type="button" class="btn btn-ghost" id="btn-close-fin-entry" aria-label="Chiudi">✕</button>
+      </div>
+      <form class="form-grid" id="finance-entry-form" novalidate>
+        <div class="form-row-2">
+          <div class="field">
+            <label class="field-label" for="fin-type">Tipo</label>
+            <select id="fin-type" class="select">
+              <option value="expense" selected>Spesa</option>
+              <option value="income">Entrata</option>
+              <option value="saving">Versamento PAC</option>
+            </select>
+          </div>
+          <div class="field" id="fin-pillar-wrap">
+            <label class="field-label" for="fin-pillar">Pilastro Kakebo</label>
+            <select id="fin-pillar" class="select">
+              <option value="survival">Necessità</option>
+              <option value="optional">Desideri / Sfizi</option>
+              <option value="culture">Cultura / Sport</option>
+              <option value="extra">Imprevisti / Extra</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label class="field-label" for="fin-title">Descrizione</label>
+          <input type="text" id="fin-title" class="input" placeholder="Es. Spesa supermercato / Stipendio" required />
+        </div>
+        <div class="form-row-2">
+          <div class="field">
+            <label class="field-label" for="fin-amount">Importo (€)</label>
+            <input type="number" inputmode="decimal" step="0.01" min="0.01" id="fin-amount" class="input tabular" placeholder="0.00" required />
+          </div>
+          <div class="field">
+            <label class="field-label" for="fin-date">Data</label>
+            <input type="date" id="fin-date" class="input tabular" required />
+          </div>
+        </div>
+        <div class="field">
+          <label class="field-label" for="fin-notes">Note (opzionale)</label>
+          <input type="text" id="fin-notes" class="input" placeholder="Dettaglio o metodo di pagamento" />
+        </div>
+        <div class="form-error" id="fin-entry-error" hidden></div>
+        <div class="modal-footer">
+          <div class="modal-footer-right">
+            <button type="button" class="btn btn-ghost" id="btn-cancel-fin-entry">Annulla</button>
+            <button type="submit" class="btn btn-primary">Salva movimento</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE NUOVO ABBONAMENTO -->
+  <div class="modal-backdrop" id="subscription-modal" hidden role="dialog" aria-modal="true" aria-labelledby="sub-modal-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 class="modal-title" id="sub-modal-title">Nuovo Abbonamento</h2>
+        <button type="button" class="btn btn-ghost" id="btn-close-sub" aria-label="Chiudi">✕</button>
+      </div>
+      <form class="form-grid" id="subscription-form" novalidate>
+        <div class="field">
+          <label class="field-label" for="sub-name">Nome abbonamento / spesa fissa</label>
+          <input type="text" id="sub-name" class="input" placeholder="Es. Palestra, Netflix, Affitto, PAC" required />
+        </div>
+        <div class="form-row-2">
+          <div class="field">
+            <label class="field-label" for="sub-amount">Importo (€)</label>
+            <input type="number" inputmode="decimal" step="0.01" min="0.01" id="sub-amount" class="input tabular" required />
+          </div>
+          <div class="field">
+            <label class="field-label" for="sub-cycle">Frequenza</label>
+            <select id="sub-cycle" class="select">
+              <option value="monthly">Mensile</option>
+              <option value="yearly">Annuale</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="field">
+            <label class="field-label" for="sub-pillar">Categoria Kakebo</label>
+            <select id="sub-pillar" class="select">
+              <option value="survival">Necessità</option>
+              <option value="optional">Desideri</option>
+              <option value="culture">Cultura / Sport</option>
+              <option value="extra">Extra</option>
+              <option value="pac">Accumulo / PAC</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="sub-day">Giorno addebito (1-31)</label>
+            <input type="number" inputmode="numeric" min="1" max="31" id="sub-day" class="input tabular" value="1" required />
+          </div>
+        </div>
+        <div class="form-error" id="sub-error" hidden></div>
+        <div class="modal-footer">
+          <div class="modal-footer-right">
+            <button type="button" class="btn btn-ghost" id="btn-cancel-sub">Annulla</button>
+            <button type="submit" class="btn btn-primary">Salva abbonamento</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE NUOVO OBIETTIVO PAC -->
+  <div class="modal-backdrop" id="pac-goal-modal" hidden role="dialog" aria-modal="true" aria-labelledby="pac-modal-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 class="modal-title" id="pac-modal-title">Nuovo Obiettivo PAC</h2>
+        <button type="button" class="btn btn-ghost" id="btn-close-pac" aria-label="Chiudi">✕</button>
+      </div>
+      <form class="form-grid" id="pac-goal-form" novalidate>
+        <div class="field">
+          <label class="field-label" for="pac-name">Nome obiettivo</label>
+          <input type="text" id="pac-name" class="input" placeholder="Es. Fondo Emergenza / ETF World" required />
+        </div>
+        <div class="form-row-2">
+          <div class="field">
+            <label class="field-label" for="pac-target">Target (€)</label>
+            <input type="number" inputmode="decimal" step="10" min="1" id="pac-target" class="input tabular" required />
+          </div>
+          <div class="field">
+            <label class="field-label" for="pac-current">Già accumulato (€)</label>
+            <input type="number" inputmode="decimal" step="10" min="0" id="pac-current" class="input tabular" value="0" />
+          </div>
+        </div>
+        <div class="field">
+          <label class="field-label" for="pac-monthly">Rata mensile prevista (€ / mese)</label>
+          <input type="number" inputmode="decimal" step="10" min="0" id="pac-monthly" class="input tabular" value="200" />
+        </div>
+        <div class="form-error" id="pac-error" hidden></div>
+        <div class="modal-footer">
+          <div class="modal-footer-right">
+            <button type="button" class="btn btn-ghost" id="btn-cancel-pac">Annulla</button>
+            <button type="submit" class="btn btn-primary">Crea obiettivo</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE VERSAMENTO RAPIDO PAC -->
+  <div class="modal-backdrop" id="pac-contrib-modal" hidden role="dialog" aria-modal="true" aria-labelledby="pac-contrib-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 class="modal-title" id="pac-contrib-title">Versa sul PAC</h2>
+        <button type="button" class="btn btn-ghost" id="btn-close-contrib" aria-label="Chiudi">✕</button>
+      </div>
+      <form class="form-grid" id="pac-contrib-form" novalidate>
+        <div class="field">
+          <label class="field-label" for="pac-contrib-amount">Importo da versare (€)</label>
+          <input type="number" inputmode="decimal" step="0.01" min="0.01" id="pac-contrib-amount" class="input tabular" required />
+        </div>
+        <label class="checkbox-row">
+          <input type="checkbox" id="pac-contrib-log" checked />
+          <span>Registra anche come movimento PAC nel Kakebo di questo mese</span>
+        </label>
+        <div class="form-error" id="pac-contrib-error" hidden></div>
+        <div class="modal-footer">
+          <div class="modal-footer-right">
+            <button type="button" class="btn btn-ghost" id="btn-cancel-contrib">Annulla</button>
+            <button type="submit" class="btn btn-primary">Conferma versamento</button>
           </div>
         </div>
       </form>

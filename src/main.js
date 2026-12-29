@@ -28,6 +28,7 @@ import { OfflineQueue, OFFLINE_OPERATIONS } from './services/OfflineQueue.js';
 import { PwaService } from './services/PwaService.js';
 import { ExportService } from './services/ExportService.js';
 import { HealthController } from './controllers/HealthController.js';
+import { KakeboController } from './controllers/KakeboController.js';
 
 class AgendaApp {
   constructor() {
@@ -109,6 +110,7 @@ class AgendaApp {
       onExportJSON: () => this.exportJSON(),
       onExportCSV: () => this.exportCSV(),
       onOpenScanner: () => this.health.openScanner(),
+      onOpenNewFinanceEntry: () => this.kakebo.openNewEntryModal(),
     });
 
     // Modulo Salute (Idratazione + Macros + Scanner Barcode + Open Food Facts)
@@ -119,6 +121,13 @@ class AgendaApp {
       showToast: (msg) => this.ui.showToast(msg),
       onShiftDate: (delta) => this.shiftDate(delta),
       onSelectToday: () => this.selectDate(DayAgenda.getTodayISO()),
+    });
+
+    // Modulo Finanze (Kakebo + Abbonamenti + Piano di Accumulo PAC)
+    this.kakebo = new KakeboController({
+      getCurrentDate: () => this.currentDate,
+      isOnline: () => this.pwa.isOnline,
+      showToast: (msg) => this.ui.showToast(msg),
     });
 
     // Avvio PWA (Service Worker + monitor rete) e avvio asincrono Cloud
@@ -172,6 +181,7 @@ class AgendaApp {
     if (this.currentUser) {
       this.startRealtime();
       this.health.setUser(this.currentUser);
+      this.kakebo.setUser(this.currentUser);
       if (this.pwa.isOnline) {
         if (this.offlineQueue.getPendingCount() > 0) {
           await this.flushOfflineQueue();
@@ -196,6 +206,7 @@ class AgendaApp {
 
       this.currentUser = user;
       this.health.setUser(user);
+      this.kakebo.setUser(user);
       if (user) {
         this.startRealtime();
         if (this.offlineQueue.getPendingCount() > 0) {
@@ -285,6 +296,7 @@ class AgendaApp {
     this.currentUser = await this.storage.signIn(email, password);
     this.startRealtime();
     this.health.setUser(this.currentUser);
+    this.kakebo.setUser(this.currentUser);
     if (this.offlineQueue.getPendingCount() > 0) {
       await this.flushOfflineQueue();
     } else {
@@ -1032,6 +1044,9 @@ class AgendaApp {
     });
     if (this.health) {
       this.health.render();
+    }
+    if (this.kakebo) {
+      this.kakebo.render();
     }
   }
 }

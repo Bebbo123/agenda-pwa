@@ -1,0 +1,318 @@
+/**
+ * kakebo.css
+ * -----------------------------------------------------------------------------
+ * Stili dedicati al modulo FINANZE (Kakebo, Abbonamenti & Piano di Accumulo),
+ * coerenti al 100% con il design system dark (#0B0C0E / #121418 / #242830).
+ */
+
+.kakebo-shell {
+  width: 100%;
+  max-width: 1220px;
+  margin: 0 auto;
+  padding-top: calc(12px + var(--safe-top));
+  padding-left: calc(14px + var(--safe-left));
+  padding-right: calc(14px + var(--safe-right));
+  padding-bottom: calc(var(--bottom-nav-height) + var(--safe-bottom) + 24px);
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 18px;
+}
+
+.kakebo-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* 4 KPI principali del Kakebo */
+.kakebo-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.kakebo-kpi {
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.kakebo-kpi-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.kakebo-kpi-val {
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.kakebo-kpi-val--income  { color: #22C55E; }
+.kakebo-kpi-val--expense { color: #F87171; }
+.kakebo-kpi-val--saving  { color: #38BDF8; }
+
+.kakebo-kpi-sub {
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+}
+
+/* 4 Pilastri Kakebo */
+.pillar-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pillar-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.pillar-row-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 0.82rem;
+}
+
+.pillar-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 500;
+}
+
+.pillar-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.pillar-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+.pillar-row[data-pillar="survival"] .pillar-dot,
+.pillar-row[data-pillar="survival"] .pillar-bar-fill { background: #3B82F6; }
+
+.pillar-row[data-pillar="optional"] .pillar-dot,
+.pillar-row[data-pillar="optional"] .pillar-bar-fill { background: #F59E0B; }
+
+.pillar-row[data-pillar="culture"]  .pillar-dot,
+.pillar-row[data-pillar="culture"]  .pillar-bar-fill { background: #A855F7; }
+
+.pillar-row[data-pillar="extra"]    .pillar-dot,
+.pillar-row[data-pillar="extra"]    .pillar-bar-fill { background: #EF4444; }
+
+/* Filtri movimenti */
+.filter-chips {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.filter-chip {
+  min-height: 38px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.filter-chip--active {
+  background: var(--accent-white);
+  color: #0B0C0E;
+  border-color: var(--accent-white);
+}
+
+/* Lista movimenti */
+.entry-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 460px;
+  overflow-y: auto;
+}
+
+.entry-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
+}
+
+.entry-item-main {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.entry-item-title {
+  font-size: 0.88rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.entry-item-meta {
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+}
+
+.entry-item-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.entry-amount {
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.entry-amount--income  { color: #22C55E; }
+.entry-amount--expense { color: var(--text-primary); }
+.entry-amount--saving  { color: #38BDF8; }
+
+/* Piano di Accumulo (PAC) */
+.pac-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pac-card {
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pac-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pac-name {
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.pac-eta {
+  font-size: 0.74rem;
+  color: #38BDF8;
+  font-weight: 600;
+}
+
+.pac-amounts {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.pac-bar-fill {
+  height: 100%;
+  background: #38BDF8;
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+.pac-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Abbonamenti */
+.subs-summary-banner {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.subs-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sub-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
+}
+
+.sub-item--paused {
+  opacity: 0.5;
+  border-style: dashed;
+}
+
+.sub-item-main {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sub-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+@media (min-width: 1024px) {
+  .kakebo-shell {
+    grid-template-columns: minmax(0, 1.28fr) 420px;
+    align-items: start;
+    padding-top: 16px;
+    padding-bottom: 40px;
+    gap: 24px;
+  }
+
+  .kakebo-kpi-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
