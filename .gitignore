@@ -1,0 +1,21 @@
+# Sistema operativo macOS / Windows
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+
+# Dipendenze e build locali (se introdotte in futuro)
+node_modules/
+dist/
+
+# Variabili d'ambiente e segreti locali
+.env
+.env.*
+!.env.example
+
+# Cartelle temporanee, log e strumenti locali
+.netlify/
+*.log
+*.tmp
+.vscode/
+.idea/

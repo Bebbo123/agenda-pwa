@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <!-- viewport-fit=cover abilita le safe-area su iPhone (notch e barra inferiore) -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B0C0E" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Agenda" />
+
+  <!-- Carta d'identità PWA e icone iOS / Desktop -->
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png" />
+
+  <title>Agenda — Time-Blocking</title>
+
+  <!-- Fogli di stile separati per responsabilità -->
+  <link rel="stylesheet" href="./styles/tokens.css" />
+  <link rel="stylesheet" href="./styles/base.css" />
+  <link rel="stylesheet" href="./styles/layout.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- COLONNA PRINCIPALE: Header Giornaliero + Timeline 05:00-23:00 -->
+    <main class="day-column" data-panel="day">
+      <header class="day-header" aria-label="Riepilogo giornaliero">
+        <!-- Barra Cloud & Account (Step 3) -->
+        <div class="cloud-bar">
+          <div class="sync-status" id="sync-status" data-state="local">
+            <span class="sync-dot" aria-hidden="true"></span>
+            <span id="sync-label">Modalità locale</span>
+          </div>
+          <div class="cloud-actions">
+            <span class="user-email" id="user-email" hidden></span>
+            <button type="button" class="btn btn-compact" id="btn-auth">Accedi Cloud</button>
+          </div>
+        </div>
+
+        <div class="day-header-top">
+          <div class="date-heading">
+            <span class="date-kicker" id="date-kicker">OGGI</span>
+            <h1 class="date-title" id="date-title">—</h1>
+          </div>
+
+          <nav class="date-nav" aria-label="Navigazione giorni">
+            <button type="button" class="btn" id="btn-prev-day" aria-label="Giorno precedente">‹</button>
+            <button type="button" class="btn" id="btn-today">Oggi</button>
+            <button type="button" class="btn" id="btn-next-day" aria-label="Giorno successivo">›</button>
+          </nav>
+        </div>
+
+        <!-- Barra di completamento e contatori -->
+        <div class="progress-block">
+          <div class="progress-row">
+            <span class="progress-summary tabular" id="progress-summary">0 su 0 completate</span>
+            <span class="progress-percent tabular" id="progress-percent">0%</span>
+          </div>
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-bar-role">
+            <div class="progress-fill" id="progress-fill" style="width: 0%"></div>
+          </div>
+          <div class="stats-pills tabular" id="stats-pills"></div>
+        </div>
+
+        <!-- Top 3 Priorità -->
+        <section class="priorities-section" aria-label="Top 3 Priorità">
+          <div class="section-label">
+            <span>Top 3 Priorità</span>
+            <span class="tabular" id="priorities-count">0 / 3</span>
+          </div>
+          <div class="priorities-list" id="priorities-list"></div>
+        </section>
+      </header>
+
+      <!-- Timeline Time-Blocking -->
+      <section class="timeline-card" aria-label="Timeline giornaliera">
+        <div class="timeline-toolbar">
+          <span class="section-label">Timeline 05:00 – 23:00</span>
+          <button type="button" class="btn btn-primary" id="btn-new-block-desktop">+ Blocco</button>
+        </div>
+
+        <div class="timeline-container">
+          <div class="timeline-hours tabular" id="timeline-hours" aria-hidden="true"></div>
+          <div class="timeline-track" id="timeline-track"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- COLONNA LATERALE (affiancata su PC, accessibile da barra in basso su iPhone) -->
+    <aside class="side-column">
+      <!-- Vista Settimanale Compatta -->
+      <section class="panel-card mobile-hidden" data-panel="templates" aria-label="Vista settimanale">
+        <div class="section-label">
+          <span>Settimana</span>
+          <span class="tabular" id="planned-total">0h pianificate</span>
+        </div>
+        <div class="week-strip" id="week-strip"></div>
+      </section>
+
+      <!-- Statistiche Settimanali OOP (Step 5) -->
+      <section class="panel-card mobile-hidden" data-panel="stats" aria-label="Statistiche settimanali">
+        <div class="stats-header">
+          <div class="stats-heading">
+            <span class="section-label">Statistiche settimana</span>
+            <span class="stats-range tabular" id="stats-week-range">—</span>
+          </div>
+          <div class="stats-switcher">
+            <button type="button" class="btn btn-compact" id="btn-prev-week" aria-label="Settimana precedente">‹ Prec.</button>
+            <button type="button" class="btn btn-compact" id="btn-curr-week">Corrente</button>
+          </div>
+        </div>
+
+        <div class="stats-kpi-grid tabular" id="stats-kpi-grid"></div>
+        <div class="stats-categories" id="stats-categories"></div>
+      </section>
+
+      <!-- Quick Capture (Appunti lampo) -->
+      <section class="panel-card mobile-hidden" data-panel="quick" aria-label="Quick Capture">
+        <div class="section-label">
+          <span>Quick Capture</span>
+          <span class="tabular" id="quick-count">0</span>
+        </div>
+        <form class="quick-form" id="quick-form">
+          <label class="sr-only" for="quick-input">Nuovo appunto rapido</label>
+          <input
+            type="text"
+            id="quick-input"
+            class="input"
+            placeholder="Cattura un'idea al volo..."
+            autocomplete="off"
+            required
+          />
+          <button type="submit" class="btn btn-primary" aria-label="Aggiungi appunto">+</button>
+        </form>
+        <div class="quick-list" id="quick-list"></div>
+      </section>
+
+      <!-- Template Giornalieri -->
+      <section class="panel-card mobile-hidden" data-panel="templates" aria-label="Template giornalieri">
+        <div class="section-label">
+          <span>Template rapidi</span>
+          <span>1 tap</span>
+        </div>
+        <div class="template-list" id="template-list"></div>
+      </section>
+    </aside>
+  </div>
+
+  <!-- BARRA DI NAVIGAZIONE INFERIORE (solo Mobile / iPhone, comoda con una mano) -->
+  <nav class="mobile-bottom-nav" id="mobile-nav" aria-label="Menu principale mobile">
+    <button type="button" class="nav-tab-btn nav-tab-btn--active" data-tab="day">
+      <span>◷</span>
+      <span>Giorno</span>
+    </button>
+    <button type="button" class="nav-tab-btn" data-tab="quick">
+      <span>⚡</span>
+      <span>Quick</span>
+    </button>
+    <button type="button" class="nav-tab-btn" data-tab="stats">
+      <span>◔</span>
+      <span>Stats</span>
+    </button>
+    <button type="button" class="nav-tab-btn" data-tab="templates">
+      <span>▦</span>
+      <span>Template</span>
+    </button>
+    <button type="button" class="nav-tab-btn nav-tab-btn--cta" data-action="open-new-modal" aria-label="Nuovo blocco">
+      <span>＋</span>
+      <span>Blocco</span>
+    </button>
+  </nav>
+
+  <!-- BOTTOM SHEET / MODALE CREAZIONE & MODIFICA BLOCCO -->
+  <div class="modal-backdrop" id="block-modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-title">Nuovo blocco</h2>
+        <button type="button" class="btn btn-ghost" id="btn-close-modal" aria-label="Chiudi">✕</button>
+      </div>
+
+      <form class="form-grid" id="block-form" novalidate>
+        <input type="hidden" id="field-id" />
+        <input type="hidden" id="field-note-id" />
+
+        <div class="field">
+          <label class="field-label" for="field-title">Titolo</label>
+          <input type="text" id="field-title" class="input" placeholder="Es. Deep Work: Studio OOP" required />
+        </div>
+
+        <div class="form-row-2">
+          <div class="field">
+            <label class="field-label" for="field-start">Inizio</label>
+            <input type="time" id="field-start" class="input tabular" min="05:00" max="22:45" step="900" required />
+          </div>
+          <div class="field">
+            <label class="field-label" for="field-end">Fine</label>
+            <input type="time" id="field-end" class="input tabular" min="05:15" max="23:00" step="900" required />
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="field">
+            <label class="field-label" for="field-category">Categoria</label>
+            <select id="field-category" class="select">
+              <option value="focus">Focus / Deep Work</option>
+              <option value="work">Lavoro / Riunioni</option>
+              <option value="health">Salute / Sport</option>
+              <option value="personal">Personale</option>
+              <option value="admin">Admin / Email</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="field-status">Stato</label>
+            <select id="field-status" class="select">
+              <option value="todo">Da fare</option>
+              <option value="in_progress">In corso</option>
+              <option value="done">Completato</option>
+              <option value="skipped">Saltato</option>
+            </select>
+          </div>
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="field-priority" />
+          <span>Includi nelle Top 3 Priorità del giorno</span>
+        </label>
+
+        <div class="field">
+          <label class="field-label" for="field-notes">Note (opzionale)</label>
+          <textarea id="field-notes" class="textarea" placeholder="Dettagli, link o obiettivo del blocco..."></textarea>
+        </div>
+
+        <div class="form-error" id="form-error" hidden></div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-danger" id="btn-delete-block" hidden>Elimina</button>
+          <div class="modal-footer-right">
+            <button type="button" class="btn btn-ghost" id="btn-cancel-modal">Annulla</button>
+            <button type="submit" class="btn btn-primary" id="btn-save-block">Salva blocco</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE AUTENTICAZIONE CLOUD (Supabase Auth — Step 3) -->
+  <div class="modal-backdrop" id="auth-modal" hidden role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 class="modal-title" id="auth-modal-title">Accedi al Cloud</h2>
+        <button type="button" class="btn btn-ghost" id="btn-close-auth" aria-label="Chiudi">✕</button>
+      </div>
+
+      <div class="auth-mode-switch" role="tablist">
+        <button type="button" class="auth-mode-btn auth-mode-btn--active" data-auth-mode="signin">Accedi</button>
+        <button type="button" class="auth-mode-btn" data-auth-mode="signup">Crea account</button>
+      </div>
+
+      <form class="form-grid" id="auth-form" novalidate>
+        <div class="field">
+          <label class="field-label" for="auth-email">Email</label>
+          <input type="email" id="auth-email" class="input" placeholder="nome@esempio.it" autocomplete="email" required />
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="auth-password">Password</label>
+          <input type="password" id="auth-password" class="input" placeholder="Minimo 6 caratteri" autocomplete="current-password" minlength="6" required />
+        </div>
+
+        <div class="form-error" id="auth-error" hidden></div>
+        <div class="form-info" id="auth-info" hidden></div>
+
+        <div class="modal-footer">
+          <div class="modal-footer-right">
+            <button type="button" class="btn btn-ghost" id="btn-cancel-auth">Annulla</button>
+            <button type="submit" class="btn btn-primary" id="btn-submit-auth">Accedi</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST LEGGERO PER CONFERME ED ERRORI -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Punto d'ingresso ES6 Module -->
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

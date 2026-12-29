@@ -1,0 +1,56 @@
+/**
+ * tokens.css
+ * -----------------------------------------------------------------------------
+ * Design System dell'agenda: colori, tipografia, bordi, altezze touch e safe-area.
+ * Tenere tutti i valori in variabili CSS (:root) permette di mantenere coerenza
+ * visiva ovunque e modificare un colore in un solo punto.
+ */
+
+:root {
+  /* Palette Dark ad alto contrasto (stile minimalista / time-blocking) */
+  --bg-canvas: #0B0C0E;
+  --bg-surface: #121418;
+  --bg-elevated: #181B22;
+  --bg-hover: #1E222B;
+
+  --border-subtle: #242830;
+  --border-strong: #343A46;
+
+  --text-primary: #F3F4F6;
+  --text-secondary: #9CA3AF;
+  --text-muted: #6B7280;
+
+  /* Accenti di stato e categorie */
+  --accent-white: #FFFFFF;
+  --accent-now: #EF4444;        /* Linea temporale "Adesso" */
+  --accent-done: #22C55E;       /* Completato */
+  --accent-progress: #3B82F6;   /* In corso */
+  --accent-skipped: #6B7280;    /* Saltato */
+  --accent-priority: #F59E0B;   /* Stella Top 3 */
+
+  /* Categorie dei blocchi (barra laterale colorata da 3px) */
+  --cat-focus: #F3F4F6;
+  --cat-work: #3B82F6;
+  --cat-health: #22C55E;
+  --cat-personal: #A855F7;
+  --cat-admin: #F59E0B;
+
+  /* Tipografia */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+  --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Geometria & Touch (standard Apple HIG: minimo 44px) */
+  --touch-min: 44px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --hour-height: 68px;          /* Altezza di 1 ora nella timeline */
+
+  /* Safe area iPhone (notch superiore + barra Home inferiore) */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+
+  --bottom-nav-height: 64px;
+}

@@ -1,0 +1,27 @@
+# Configurazione Deploy Continuo su Netlify (sito statico ES6 + PWA, zero build step)
+[build]
+  publish = "."
+  command = ""
+
+# Il Service Worker NON va mai servito da cache HTTP vecchia, così iPhone e PC
+# rilevano subito gli aggiornamenti quando incrementi CACHE_NAME in sw.js.
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache, no-store, must-revalidate"
+    Service-Worker-Allowed = "/"
+
+# Content-Type ufficiale per il Web App Manifest
+[[headers]]
+  for = "/manifest.json"
+  [headers.values]
+    Content-Type = "application/manifest+json; charset=utf-8"
+    Cache-Control = "no-cache"
+
+# Header di sicurezza di base per tutta l'app
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
