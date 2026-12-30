@@ -30,6 +30,7 @@ import { ExportService } from './services/ExportService.js';
 import { HealthController } from './controllers/HealthController.js';
 import { KakeboController } from './controllers/KakeboController.js';
 import { PlanningController } from './controllers/PlanningController.js';
+import { CoachController } from './controllers/CoachController.js';
 
 class AgendaApp {
   constructor() {
@@ -113,6 +114,7 @@ class AgendaApp {
       onOpenScanner: () => this.health.openScanner(),
       onOpenNewFinanceEntry: () => this.kakebo.openNewEntryModal(),
       onOpenNewPlan: () => this.planning.openNewPlanModal(),
+      onOpenCoach: () => this.coach.render(),
     });
 
     // Modulo Salute (Idratazione + Macros + Scanner Barcode + Open Food Facts)
@@ -147,6 +149,88 @@ class AgendaApp {
           startTime: freeSlot ? freeSlot.startTime : proposal.startTime,
           endTime: freeSlot ? freeSlot.endTime : proposal.endTime,
         });
+      },
+    });
+
+    // Modulo Sensei AI Coach (師): analisi storica 365gg + chat + azioni 1-tap
+    this.coach = new CoachController({
+      getCurrentDate: () => this.currentDate,
+      isOnline: () => this.pwa.isOnline,
+      showToast: (msg) => this.ui.showToast(msg),
+      loadHistoricalBlocks: (start, end) => this.storage.loadBlocksForRange(start, end),
+      loadHistoricalReviews: (start, end) => this.storage.loadReviewsForRange(start, end),
+      getLifeSnapshot: () => {
+        const agendasBlocksMap = new Map();
+        for (const [date, ag] of this.agendasByDate.entries()) {
+          agendasBlocksMap.set(date, ag.blocks);
+        }
+        return {
+          currentDate: this.currentDate,
+          currentDayBlocks: this.getAgenda().blocks,
+          agendasBlocksMap,
+          reviewsByDate: this.reviewsByDate,
+          plans: this.planning.plans,
+          kakeboYearMonth: this.kakebo.currentYearMonth,
+          kakeboEntries: this.kakebo.getEntriesForCurrentMonth(),
+          kakeboEntriesByMonth: this.kakebo.entriesByMonth,
+          kakeboCategories: this.kakebo.categories,
+          kakeboSubscriptions: this.kakebo.subscriptions,
+          kakeboSavingsGoals: this.kakebo.savingsGoals,
+        };
+      },
+      applyProposedDayBlocks: async (newBlocks) => {
+        const agenda = this.getAgenda();
+        const previousBlocks = [...agenda.blocks];
+        agenda.blocks = [];
+        for (const blk of newBlocks) {
+          try {
+            agenda.addBlock(blk);
+          } catch (err) {
+            console.warn('[Sensei] Blocco saltato per conflitto orario:', err.message);
+          }
+        }
+        this.ui.setWorkspace('agenda');
+        this.ui.setAgendaSubtab('day');
+        this.render();
+
+        await this.pushToCloud(
+          () => this.storage.replaceDayBlocks(agenda.date, agenda.blocks),
+          () => {
+            for (const oldB of previousBlocks) {
+              this.offlineQueue.enqueue(
+                OFFLINE_OPERATIONS.DELETE_BLOCK,
+                `block:${oldB.id}`,
+                { blockId: oldB.id }
+              );
+            }
+            for (const newB of agenda.blocks) {
+              this.offlineQueue.enqueue(
+                OFFLINE_OPERATIONS.UPSERT_BLOCK,
+                `block:${newB.id}`,
+                { agendaDate: agenda.date, block: newB.toJSON() },
+                { createdOffline: true }
+              );
+            }
+          }
+        );
+      },
+      applyProposedKakeboBudgets: async (updatedCategories, recommendedPacCents) => {
+        for (const cat of updatedCategories) {
+          await this.kakebo.saveCategory(cat);
+        }
+        // Aggiorna anche la rata mensile del primo obiettivo PAC se presente
+        if (recommendedPacCents > 0 && this.kakebo.savingsGoals.length > 0) {
+          const primaryGoal = this.kakebo.savingsGoals[0];
+          primaryGoal.monthlyContributionCents = recommendedPacCents;
+          if (this.currentUser && this.pwa.isOnline) {
+            try {
+              await this.kakebo.cloud.saveSavingsGoal(primaryGoal);
+            } catch {
+              // Ignora se tabella non ancora migrata
+            }
+          }
+          this.kakebo.render();
+        }
       },
     });
 
@@ -203,6 +287,7 @@ class AgendaApp {
       this.health.setUser(this.currentUser);
       this.kakebo.setUser(this.currentUser);
       this.planning.setUser(this.currentUser);
+      this.coach.setUser(this.currentUser);
       if (this.pwa.isOnline) {
         if (this.offlineQueue.getPendingCount() > 0) {
           await this.flushOfflineQueue();
@@ -229,6 +314,7 @@ class AgendaApp {
       this.health.setUser(user);
       this.kakebo.setUser(user);
       this.planning.setUser(user);
+      this.coach.setUser(user);
       if (user) {
         this.startRealtime();
         if (this.offlineQueue.getPendingCount() > 0) {
@@ -1072,6 +1158,9 @@ class AgendaApp {
     }
     if (this.planning) {
       this.planning.render();
+    }
+    if (this.coach) {
+      this.coach.render();
     }
   }
 }

@@ -15,7 +15,7 @@
  *   arrivare sempre freschi dal database PostgreSQL.
  */
 
-const CACHE_NAME = 'agenda-pwa-v8';
+const CACHE_NAME = 'agenda-pwa-v9';
 
 // Tutti i file essenziali dell'App Shell (percorsi relativi: funziona sia su Netlify sia su GitHub Pages!)
 const APP_SHELL_ASSETS = [
@@ -28,10 +28,12 @@ const APP_SHELL_ASSETS = [
   './styles/health.css',
   './styles/kakebo.css',
   './styles/planning.css',
+  './styles/coach.css',
   './src/main.js',
   './src/controllers/HealthController.js',
   './src/controllers/KakeboController.js',
   './src/controllers/PlanningController.js',
+  './src/controllers/CoachController.js',
   './src/models/TaskBlock.js',
   './src/models/DayAgenda.js',
   './src/models/QuickNote.js',
@@ -50,6 +52,8 @@ const APP_SHELL_ASSETS = [
   './src/models/KakeboSummary.js',
   './src/models/GoalPlan.js',
   './src/models/HorizonSummary.js',
+  './src/models/LifeContextAnalyzer.js',
+  './src/models/SenseiEngine.js',
   './src/services/supabaseClient.js',
   './src/services/CloudStorageService.js',
   './src/services/OfflineQueue.js',
@@ -60,11 +64,13 @@ const APP_SHELL_ASSETS = [
   './src/services/BarcodeScannerService.js',
   './src/services/FinanceCloudService.js',
   './src/services/PlanningCloudService.js',
+  './src/services/AiCoachService.js',
   './src/ui/AgendaUI.js',
   './src/ui/ChartRenderer.js',
   './src/ui/HealthUI.js',
   './src/ui/KakeboUI.js',
   './src/ui/PlanningUI.js',
+  './src/ui/CoachUI.js',
   './assets/icons/apple-touch-icon.png',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
@@ -109,8 +115,13 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
 
-  // Non mettiamo MAI in cache le chiamate a Supabase o Open Food Facts
-  if (url.hostname.includes('supabase.co') || url.hostname.includes('openfoodfacts.org')) {
+  // Non mettiamo MAI in cache chiamate a Supabase, Open Food Facts, Gemini o Netlify Functions
+  if (
+    url.hostname.includes('supabase.co') ||
+    url.hostname.includes('openfoodfacts.org') ||
+    url.hostname.includes('googleapis.com') ||
+    url.pathname.startsWith('/.netlify/functions/')
+  ) {
     return;
   }
 

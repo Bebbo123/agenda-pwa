@@ -32,6 +32,7 @@
   <link rel="stylesheet" href="./styles/health.css" />
   <link rel="stylesheet" href="./styles/kakebo.css" />
   <link rel="stylesheet" href="./styles/planning.css" />
+  <link rel="stylesheet" href="./styles/coach.css" />
 </head>
 <body>
   <!-- SWITCHER WORKSPACE SUPERIORE (visibile su PC >= 1024px) -->
@@ -60,6 +61,10 @@
         <span class="jp-seal" aria-hidden="true">養</span>
         <span>Salute</span>
       </button>
+      <button type="button" class="workspace-tab-btn" data-workspace-tab="coach">
+        <span class="jp-seal jp-seal--hanko" aria-hidden="true">師</span>
+        <span>Sensei AI</span>
+      </button>
     </nav>
   </header>
 
@@ -81,6 +86,10 @@
           </div>
           <div class="cloud-actions">
             <span class="user-email" id="user-email" hidden></span>
+            <button type="button" class="btn btn-compact btn-sensei-trigger" data-open-sensei>
+              <span class="jp-seal jp-seal--hanko" aria-hidden="true">師</span>
+              <span>Sensei</span>
+            </button>
             <button type="button" class="btn btn-compact" id="btn-auth">Accedi Cloud</button>
           </div>
         </div>
@@ -424,6 +433,7 @@
           <button type="button" class="btn" id="btn-kakebo-prev" aria-label="Mese precedente">‹</button>
           <button type="button" class="btn" id="btn-kakebo-curr">Mese</button>
           <button type="button" class="btn" id="btn-kakebo-next" aria-label="Mese successivo">›</button>
+          <button type="button" class="btn btn-sensei-trigger" data-open-sensei title="Consigli AI Risparmio">師</button>
           <button type="button" class="btn btn-primary" id="btn-kakebo-new-entry">+ Voce</button>
         </div>
       </div>
@@ -551,6 +561,56 @@
 
     <!-- Griglia Obiettivi -->
     <section class="plans-grid" id="planning-grid" aria-label="Obiettivi del periodo"></section>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- WORKSPACE SENSEI AI COACH (師): AGENDA + KAKEBO + BYOK MULTI-UTENTE   -->
+  <!-- ===================================================================== -->
+  <div class="coach-shell workspace-view" id="workspace-coach" data-workspace="coach" hidden>
+    <div class="health-day-bar">
+      <div class="date-heading">
+        <span class="date-kicker">SENSEI AI · 師</span>
+        <h2 class="date-title">Assistente Agenda &amp; Kakebo</h2>
+        <span class="coach-engine-badge" id="coach-engine-badge" data-active="local">Sensei Locale</span>
+      </div>
+      <div class="date-nav">
+        <button type="button" class="btn btn-compact" id="btn-coach-settings">Chiave API</button>
+        <button type="button" class="btn btn-ghost btn-compact" id="btn-coach-clear">Nuova chat</button>
+      </div>
+    </div>
+
+    <div class="coach-context-strip tabular" id="coach-context-strip"></div>
+
+    <div class="coach-quick-prompts" id="coach-quick-prompts">
+      <button type="button" class="coach-prompt-chip" data-coach-prompt="Studia lo storico dei miei giorni passati e aiutami a organizzare la giornata di oggi: chiedimi eventuali preferenze e proponimi un piano personalizzato.">
+        Organizza la giornata
+      </button>
+      <button type="button" class="coach-prompt-chip" data-coach-prompt="Analizza il mio Kakebo (entrate, spese fisse obbligatorie, abbonamenti e categorie): sistema i limiti di spesa di ogni categoria e consigliami come risparmiare il più possibile nel PAC.">
+        Ottimizza Kakebo &amp; Risparmi
+      </button>
+      <button type="button" class="coach-prompt-chip" data-coach-prompt="Fammi un'analisi onesta del mio andamento storico tra Agenda e Kakebo: dove rendo di più, cosa salto spesso e dove perdo soldi.">
+        Analizza il mio andamento
+      </button>
+      <button type="button" class="coach-prompt-chip" data-coach-prompt="Voglio una giornata leggera a energia media dalle 08:30 alle 19:00 con allenamento e spazio per i miei obiettivi Piani.">
+        Giornata leggera personalizzata
+      </button>
+    </div>
+
+    <section class="coach-chat-card" aria-label="Chat Sensei AI">
+      <div class="coach-chat-thread" id="coach-chat-thread"></div>
+      <form class="coach-chat-form" id="coach-chat-form">
+        <label class="sr-only" for="coach-chat-input">Scrivi a Sensei</label>
+        <input
+          type="text"
+          id="coach-chat-input"
+          class="input"
+          placeholder="Es. Inizio alle 08:00, ho una call alle 15:00 e voglio risparmiare 500€/mese..."
+          autocomplete="off"
+          required
+        />
+        <button type="submit" class="btn btn-primary" id="btn-coach-send">Invia</button>
+      </form>
+    </section>
   </div>
 
   <!-- BARRA DI NAVIGAZIONE INFERIORE (solo Mobile / iPhone: 4 pilastri con Kanji sobri + sigillo hanko +) -->
@@ -1165,6 +1225,57 @@
           <div class="modal-footer-right">
             <button type="button" class="btn btn-ghost" id="btn-cancel-plan">Annulla</button>
             <button type="submit" class="btn btn-primary">Salva obiettivo</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE IMPOSTAZIONI CHIAVE API PERSONALE (MULTI-UTENTE BYOK) -->
+  <div class="modal-backdrop" id="coach-settings-modal" hidden role="dialog" aria-modal="true" aria-labelledby="coach-settings-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 class="modal-title" id="coach-settings-title">Impostazioni Sensei AI</h2>
+        <button type="button" class="btn btn-ghost" id="btn-close-coach-settings" aria-label="Chiudi">✕</button>
+      </div>
+      <form class="form-grid" id="coach-settings-form">
+        <p class="template-desc">
+          Ogni utente usa la <strong>propria chiave Gemini API personale</strong> (gratuita su
+          <code>aistudio.google.com/apikey</code>). Resta protetta nel tuo account privato con Row Level Security e non è mai visibile ad altri utenti.
+        </p>
+        <div class="field">
+          <label class="field-label" for="coach-api-key">La tua Chiave Gemini API (personale)</label>
+          <input
+            type="password"
+            id="coach-api-key"
+            class="input tabular"
+            placeholder="AIzaSy..."
+            autocomplete="off"
+          />
+        </div>
+        <div class="form-row-2">
+          <div class="field">
+            <label class="field-label" for="coach-model">Modello Gemini</label>
+            <select id="coach-model" class="select">
+              <option value="gemini-2.5-flash">Gemini 2.5 Flash (Consigliato)</option>
+              <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash-Lite (Veloce)</option>
+              <option value="gemini-2.0-flash">Gemini 2.0 Flash</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="coach-strategy">Strategia Risparmio Kakebo</label>
+            <select id="coach-strategy" class="select">
+              <option value="balanced">Equilibrata (~28%)</option>
+              <option value="aggressive">Risparmio Massimo (~35%+)</option>
+              <option value="conservative">Prudente (~20%)</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-danger" id="btn-coach-remove-key" hidden>Rimuovi chiave</button>
+          <div class="modal-footer-right">
+            <button type="button" class="btn btn-ghost" id="btn-cancel-coach-settings">Annulla</button>
+            <button type="submit" class="btn btn-primary">Salva impostazioni</button>
           </div>
         </div>
       </form>

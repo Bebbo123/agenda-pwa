@@ -1,7 +1,10 @@
-# Configurazione Deploy Continuo su Netlify (sito statico ES6 + PWA, zero build step)
+# Configurazione Deploy Continuo su Netlify (sito statico ES6 + PWA + AI Function)
 [build]
   publish = "."
   command = ""
+
+[functions]
+  directory = "netlify/functions"
 
 # Il Service Worker NON va mai servito da cache HTTP vecchia, così iPhone e PC
 # rilevano subito gli aggiornamenti quando incrementi CACHE_NAME in sw.js.

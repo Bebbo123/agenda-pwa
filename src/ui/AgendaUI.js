@@ -403,6 +403,14 @@ export class AgendaUI {
       });
     }
 
+    // Pulsanti rapidi "師 Sensei" presenti nell'Header Agenda e Kakebo (1 tap su iPhone!)
+    document.querySelectorAll('[data-open-sensei]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.setWorkspace('coach');
+        if (this.handlers.onOpenCoach) this.handlers.onOpenCoach();
+      });
+    });
+
     // Eventi del Bottom Sheet / Modale
     this.el.btnCloseModal.addEventListener('click', () => this.closeModal());
     this.el.btnCancelModal.addEventListener('click', () => this.closeModal());
