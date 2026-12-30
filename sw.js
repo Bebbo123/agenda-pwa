@@ -15,7 +15,7 @@
  *   arrivare sempre freschi dal database PostgreSQL.
  */
 
-const CACHE_NAME = 'agenda-pwa-v7';
+const CACHE_NAME = 'agenda-pwa-v8';
 
 // Tutti i file essenziali dell'App Shell (percorsi relativi: funziona sia su Netlify sia su GitHub Pages!)
 const APP_SHELL_ASSETS = [
@@ -42,7 +42,9 @@ const APP_SHELL_ASSETS = [
   './src/models/HydrationLog.js',
   './src/models/FoodProduct.js',
   './src/models/MealEntry.js',
+  './src/models/HealthTrend.js',
   './src/models/FinanceEntry.js',
+  './src/models/FinanceCategory.js',
   './src/models/Subscription.js',
   './src/models/SavingsGoal.js',
   './src/models/KakeboSummary.js',
@@ -59,6 +61,7 @@ const APP_SHELL_ASSETS = [
   './src/services/FinanceCloudService.js',
   './src/services/PlanningCloudService.js',
   './src/ui/AgendaUI.js',
+  './src/ui/ChartRenderer.js',
   './src/ui/HealthUI.js',
   './src/ui/KakeboUI.js',
   './src/ui/PlanningUI.js',

@@ -114,6 +114,36 @@ export class HealthCloudService {
     );
   }
 
+  /** Carica i log di idratazione per un intervallo di date (es. ultimi 7 giorni). */
+  async loadHydrationForRange(startDate, endDate) {
+    const user = await this.requireUser();
+    const { data, error } = await this.client
+      .from('hydration_logs')
+      .select('*')
+      .eq('user_id', user.id)
+      .gte('agenda_date', startDate)
+      .lte('agenda_date', endDate)
+      .order('logged_at', { ascending: true });
+
+    if (error) {
+      if (this.isMissingTableError(error)) return new Map();
+      throw new Error(`Errore caricamento storico acqua: ${error.message}`);
+    }
+
+    const byDate = new Map();
+    for (const row of data) {
+      const log = new HydrationLog({
+        id: row.id,
+        agendaDate: row.agenda_date,
+        amountMl: row.amount_ml,
+        loggedAt: row.logged_at,
+      });
+      if (!byDate.has(log.agendaDate)) byDate.set(log.agendaDate, []);
+      byDate.get(log.agendaDate).push(log);
+    }
+    return byDate;
+  }
+
   async addHydrationLog(log) {
     const user = await this.requireUser();
     const { error } = await this.client.from('hydration_logs').insert({
@@ -249,6 +279,43 @@ export class HealthCloudService {
           loggedAt: row.logged_at,
         })
     );
+  }
+
+  /** Carica i pasti di un intervallo di date (es. ultimi 7 giorni per il grafico Macros). */
+  async loadMealsForRange(startDate, endDate) {
+    const user = await this.requireUser();
+    const { data, error } = await this.client
+      .from('meal_entries')
+      .select('*')
+      .eq('user_id', user.id)
+      .gte('agenda_date', startDate)
+      .lte('agenda_date', endDate)
+      .order('logged_at', { ascending: true });
+
+    if (error) {
+      if (this.isMissingTableError(error)) return new Map();
+      throw new Error(`Errore caricamento storico pasti: ${error.message}`);
+    }
+
+    const byDate = new Map();
+    for (const row of data) {
+      const entry = new MealEntry({
+        id: row.id,
+        agendaDate: row.agenda_date,
+        mealType: row.meal_type,
+        productId: row.product_id,
+        productName: row.product_name,
+        grams: Number(row.grams),
+        kcal: Number(row.kcal),
+        proteinG: Number(row.protein_g),
+        carbsG: Number(row.carbs_g),
+        fatG: Number(row.fat_g),
+        loggedAt: row.logged_at,
+      });
+      if (!byDate.has(entry.agendaDate)) byDate.set(entry.agendaDate, []);
+      byDate.get(entry.agendaDate).push(entry);
+    }
+    return byDate;
   }
 
   async saveMealEntry(entry) {

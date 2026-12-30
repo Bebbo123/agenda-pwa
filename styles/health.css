@@ -126,9 +126,9 @@
   padding-left: calc(14px + var(--safe-left));
   padding-right: calc(14px + var(--safe-right));
   padding-bottom: calc(var(--bottom-nav-height) + var(--safe-bottom) + 24px);
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
 
 .health-col {
@@ -483,10 +483,8 @@
   }
 
   .health-shell {
-    grid-template-columns: minmax(0, 1.3fr) 410px;
-    align-items: start;
-    padding-top: 16px;
-    padding-bottom: 40px;
+    padding-top: 20px;
+    padding-bottom: 44px;
     gap: 24px;
   }
 }

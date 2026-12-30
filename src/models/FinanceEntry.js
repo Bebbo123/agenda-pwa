@@ -48,6 +48,7 @@ export class FinanceEntry {
     entryDate,
     type = FINANCE_TYPES.EXPENSE,
     kakeboPillar = KAKEBO_PILLARS.SURVIVAL,
+    categoryName = '',
     title,
     amountCents,
     notes = '',
@@ -76,6 +77,7 @@ export class FinanceEntry {
           : EXPENSE_PILLARS.includes(kakeboPillar)
             ? kakeboPillar
             : KAKEBO_PILLARS.SURVIVAL;
+    this.categoryName = typeof categoryName === 'string' ? categoryName.trim() : '';
     this.title = typeof title === 'string' ? title.trim() : '';
     this.amountCents = cents;
     this.notes = typeof notes === 'string' ? notes.trim() : '';
@@ -111,7 +113,16 @@ export class FinanceEntry {
   }
 
   get pillarLabel() {
+    if (this.categoryName) return this.categoryName;
     return KAKEBO_LABELS[this.kakeboPillar] ?? this.kakeboPillar;
+  }
+
+  get fullCategoryLabel() {
+    if (this.type === FINANCE_TYPES.EXPENSE && this.categoryName) {
+      const pillar = KAKEBO_LABELS[this.kakeboPillar] ?? '';
+      return pillar ? `${this.categoryName} · ${pillar}` : this.categoryName;
+    }
+    return this.pillarLabel;
   }
 
   toJSON() {
@@ -120,6 +131,7 @@ export class FinanceEntry {
       entryDate: this.entryDate,
       type: this.type,
       kakeboPillar: this.kakeboPillar,
+      categoryName: this.categoryName,
       title: this.title,
       amountCents: this.amountCents,
       notes: this.notes,

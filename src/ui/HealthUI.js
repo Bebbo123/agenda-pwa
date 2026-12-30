@@ -14,6 +14,7 @@
 
 import { MEAL_LABELS } from '../models/MealEntry.js';
 import { FoodProduct } from '../models/FoodProduct.js';
+import { ChartRenderer } from './ChartRenderer.js';
 
 export class HealthUI {
   constructor(handlers) {
@@ -22,6 +23,9 @@ export class HealthUI {
     this.activeMealProductIsExternal = false;
     this.onlineResults = [];
     this.productFilter = '';
+    this.activeSubtab = 'today'; // 'today' | 'trend' | 'library'
+    this.activeTrendMetric = 'kcal'; // 'kcal' | 'protein' | 'water'
+    this.lastTrend = null;
 
     this.el = {
       // Strip rapida acqua nella vista Giorno
@@ -34,6 +38,13 @@ export class HealthUI {
       btnHealthToday: document.getElementById('btn-health-today'),
       btnHealthNext: document.getElementById('btn-health-next'),
       btnHealthTargets: document.getElementById('btn-health-targets'),
+      btnCustomizeMacros: document.getElementById('btn-customize-macros'),
+      healthSubtabs: document.getElementById('health-subtabs'),
+
+      // Card Andamento 7 giorni
+      healthTrendAvg: document.getElementById('health-trend-avg'),
+      healthTrendSwitcher: document.getElementById('health-trend-switcher'),
+      healthTrendChart: document.getElementById('health-trend-chart'),
 
       // Card Idratazione
       waterAmount: document.getElementById('water-amount'),
@@ -103,6 +114,8 @@ export class HealthUI {
       targetProtein: document.getElementById('target-protein'),
       targetCarbs: document.getElementById('target-carbs'),
       targetFat: document.getElementById('target-fat'),
+      targetAutoKcal: document.getElementById('target-auto-kcal'),
+      btnCalcKcal: document.getElementById('btn-calc-kcal'),
       btnCloseTargets: document.getElementById('btn-close-targets'),
       btnCancelTargets: document.getElementById('btn-cancel-targets'),
     };
@@ -119,6 +132,55 @@ export class HealthUI {
     this.el.btnHealthToday.addEventListener('click', () => this.handlers.onSelectToday());
     this.el.btnHealthNext.addEventListener('click', () => this.handlers.onShiftDate(1));
     this.el.btnHealthTargets.addEventListener('click', () => this.handlers.onOpenTargets());
+    if (this.el.btnCustomizeMacros) {
+      this.el.btnCustomizeMacros.addEventListener('click', () => this.handlers.onOpenTargets());
+    }
+
+    // Sub-sezioni Salute (Oggi / Andamento 7gg / Libreria)
+    if (this.el.healthSubtabs) {
+      this.el.healthSubtabs.addEventListener('click', (event) => {
+        const btn = event.target.closest('[data-health-subtab]');
+        if (!btn) return;
+        this.setSubtab(btn.dataset.healthSubtab);
+      });
+    }
+
+    // Switcher metrica grafico 7 giorni (Kcal / Proteine / Acqua)
+    if (this.el.healthTrendSwitcher) {
+      this.el.healthTrendSwitcher.addEventListener('click', (event) => {
+        const btn = event.target.closest('[data-trend-metric]');
+        if (!btn) return;
+        this.activeTrendMetric = btn.dataset.trendMetric;
+        this.el.healthTrendSwitcher.querySelectorAll('[data-trend-metric]').forEach((b) => {
+          b.classList.toggle('filter-chip--active', b.dataset.trendMetric === this.activeTrendMetric);
+        });
+        if (this.lastTrend) {
+          this.renderTrend(this.lastTrend);
+        }
+      });
+    }
+
+    // Calcolo automatico Kcal dai grammi P/C/G nel modale personalizzazione macros
+    const updateKcalHint = () => {
+      const p = Number(this.el.targetProtein.value) || 0;
+      const c = Number(this.el.targetCarbs.value) || 0;
+      const f = Number(this.el.targetFat.value) || 0;
+      const computed = Math.round(p * 4 + c * 4 + f * 9);
+      if (this.el.targetAutoKcal) {
+        this.el.targetAutoKcal.textContent = `Da macros: ${computed} kcal`;
+      }
+      return computed;
+    };
+
+    [this.el.targetProtein, this.el.targetCarbs, this.el.targetFat].forEach((input) => {
+      input.addEventListener('input', updateKcalHint);
+    });
+
+    if (this.el.btnCalcKcal) {
+      this.el.btnCalcKcal.addEventListener('click', () => {
+        this.el.targetKcal.value = String(updateKcalHint());
+      });
+    }
 
     // Bottoni rapidi acqua (+250, +500, +750, Annulla)
     this.el.waterButtons.addEventListener('click', (event) => {
@@ -254,7 +316,21 @@ export class HealthUI {
   // RENDER PRINCIPALE
   // ===========================================================================
 
-  render({ dateLabel, hydrationSummary, macroSummary, products }) {
+  setSubtab(subtab) {
+    this.activeSubtab = subtab;
+    if (this.el.healthSubtabs) {
+      this.el.healthSubtabs.querySelectorAll('[data-health-subtab]').forEach((btn) => {
+        btn.classList.toggle('subtab-btn--active', btn.dataset.healthSubtab === subtab);
+      });
+    }
+    document.querySelectorAll('[data-health-section]').forEach((sec) => {
+      sec.hidden = sec.dataset.healthSection !== subtab;
+    });
+  }
+
+  render({ dateLabel, hydrationSummary, macroSummary, healthTrend, products }) {
+    this.lastTrend = healthTrend;
+
     // 1. Strip acqua veloce nell'header della vista Giorno
     this.el.dayWaterText.textContent = `${hydrationSummary.formattedTotal} / ${hydrationSummary.formattedGoal}`;
 
@@ -293,11 +369,34 @@ export class HealthUI {
       </div>
     `;
 
-    // 5. Diario Pasti
+    // 5. Grafico Andamento 7 giorni
+    if (healthTrend) {
+      this.renderTrend(healthTrend);
+    }
+
+    // 6. Diario Pasti
     this.renderMealGroups(macroSummary);
 
-    // 6. Libreria Prodotti + Risultati online Open Food Facts
+    // 7. Libreria Prodotti + Risultati online Open Food Facts
     this.renderProducts(products);
+  }
+
+  renderTrend(trend) {
+    if (this.el.healthTrendAvg) {
+      this.el.healthTrendAvg.innerHTML = `
+        <div class="trend-avg-pill"><span>Media Kcal</span><strong>${trend.avgKcal}</strong></div>
+        <div class="trend-avg-pill"><span>Proteine</span><strong>${trend.avgProteinG} g</strong></div>
+        <div class="trend-avg-pill"><span>Carbo</span><strong>${trend.avgCarbsG} g</strong></div>
+        <div class="trend-avg-pill"><span>Grassi</span><strong>${trend.avgFatG} g</strong></div>
+        <div class="trend-avg-pill"><span>Acqua</span><strong>${trend.formattedAvgWater}</strong></div>
+      `;
+    }
+    if (this.el.healthTrendChart) {
+      this.el.healthTrendChart.innerHTML = ChartRenderer.renderHealthTrendSVG(
+        trend,
+        this.activeTrendMetric
+      );
+    }
   }
 
   renderMealGroups(macroSummary) {
@@ -527,6 +626,12 @@ export class HealthUI {
     this.el.targetProtein.value = String(targets.proteinGoalG);
     this.el.targetCarbs.value = String(targets.carbsGoalG);
     this.el.targetFat.value = String(targets.fatGoalG);
+    if (this.el.targetAutoKcal) {
+      const computed = Math.round(
+        targets.proteinGoalG * 4 + targets.carbsGoalG * 4 + targets.fatGoalG * 9
+      );
+      this.el.targetAutoKcal.textContent = `Da macros: ${computed} kcal`;
+    }
     this.el.targetsModal.hidden = false;
   }
 

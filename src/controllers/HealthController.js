@@ -11,6 +11,7 @@
 import { HydrationLog, HydrationSummary } from '../models/HydrationLog.js';
 import { FoodProduct } from '../models/FoodProduct.js';
 import { MealEntry, MacroSummary, DEFAULT_MACRO_TARGETS } from '../models/MealEntry.js';
+import { HealthTrend } from '../models/HealthTrend.js';
 import { HealthCloudService } from '../services/HealthCloudService.js';
 import { OpenFoodFactsService } from '../services/OpenFoodFactsService.js';
 import { BarcodeScannerService } from '../services/BarcodeScannerService.js';
@@ -124,25 +125,32 @@ export class HealthController {
     }
   }
 
+  getSevenDayBounds(endDate) {
+    const [y, m, d] = endDate.split('-').map(Number);
+    const startObj = new Date(y, m - 1, d - 6);
+    const startDate = `${startObj.getFullYear()}-${String(startObj.getMonth() + 1).padStart(2, '0')}-${String(startObj.getDate()).padStart(2, '0')}`;
+    return { startDate, endDate };
+  }
+
   async syncAllForCurrentDate() {
     if (!this.currentUser || !this.bridge.isOnline()) {
       this.render();
       return;
     }
 
-    const date = this.bridge.getCurrentDate();
+    const { startDate, endDate } = this.getSevenDayBounds(this.bridge.getCurrentDate());
     try {
-      const [targets, products, hydration, meals] = await Promise.all([
+      const [targets, products, hydrationRange, mealsRange] = await Promise.all([
         this.cloud.loadTargets(),
         this.cloud.loadProducts(),
-        this.cloud.loadHydrationForDate(date),
-        this.cloud.loadMealsForDate(date),
+        this.cloud.loadHydrationForRange(startDate, endDate),
+        this.cloud.loadMealsForRange(startDate, endDate),
       ]);
 
       this.targets = targets;
       this.products = products;
-      this.hydrationByDate.set(date, hydration);
-      this.mealsByDate.set(date, meals);
+      this.mergeDateRange(this.hydrationByDate, hydrationRange, endDate, 7);
+      this.mergeDateRange(this.mealsByDate, mealsRange, endDate, 7);
       this.render();
     } catch (error) {
       console.warn('[HealthController] Errore sync iniziale:', error);
@@ -152,16 +160,26 @@ export class HealthController {
 
   async syncDayFromCloud(date) {
     if (!this.currentUser || !this.bridge.isOnline()) return;
+    const { startDate, endDate } = this.getSevenDayBounds(date);
     try {
-      const [hydration, meals] = await Promise.all([
-        this.cloud.loadHydrationForDate(date),
-        this.cloud.loadMealsForDate(date),
+      const [hydrationRange, mealsRange] = await Promise.all([
+        this.cloud.loadHydrationForRange(startDate, endDate),
+        this.cloud.loadMealsForRange(startDate, endDate),
       ]);
-      this.hydrationByDate.set(date, hydration);
-      this.mealsByDate.set(date, meals);
+      this.mergeDateRange(this.hydrationByDate, hydrationRange, endDate, 7);
+      this.mergeDateRange(this.mealsByDate, mealsRange, endDate, 7);
       this.render();
     } catch (error) {
       console.warn('[HealthController] Errore sync giorno:', error);
+    }
+  }
+
+  mergeDateRange(targetMap, incomingMap, endDate, daysCount) {
+    const [y, m, d] = endDate.split('-').map(Number);
+    for (let i = 0; i < daysCount; i++) {
+      const dt = new Date(y, m - 1, d - i);
+      const iso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+      targetMap.set(iso, incomingMap.get(iso) ?? []);
     }
   }
 
@@ -445,11 +463,19 @@ export class HealthController {
       entries: this.getMealEntries(date),
       targets: this.targets,
     });
+    const healthTrend = new HealthTrend({
+      endDate: date,
+      daysCount: 7,
+      mealsByDate: this.mealsByDate,
+      hydrationByDate: this.hydrationByDate,
+      targets: this.targets,
+    });
 
     this.ui.render({
       dateLabel: this.bridge.formatDate(date),
       hydrationSummary,
       macroSummary,
+      healthTrend,
       products: this.products,
     });
   }

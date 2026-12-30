@@ -10,6 +10,7 @@
 
 import { supabase, isSupabaseConfigured } from './supabaseClient.js';
 import { FinanceEntry } from '../models/FinanceEntry.js';
+import { FinanceCategory } from '../models/FinanceCategory.js';
 import { Subscription } from '../models/Subscription.js';
 import { SavingsGoal } from '../models/SavingsGoal.js';
 
@@ -68,6 +69,7 @@ export class FinanceCloudService {
           entryDate: row.entry_date,
           type: row.type,
           kakeboPillar: row.kakebo_pillar,
+          categoryName: row.category_name ?? '',
           title: row.title,
           amountCents: row.amount_cents,
           notes: row.notes ?? '',
@@ -76,24 +78,71 @@ export class FinanceCloudService {
     );
   }
 
-  async saveEntry(entry) {
+  /** Carica i movimenti di un intervallo multi-mese (es. ultimi 6 mesi per il grafico). */
+  async loadEntriesForRange(startDate, endDate) {
     const user = await this.requireUser();
-    const { error } = await this.client.from('finance_entries').upsert(
-      {
-        id: entry.id,
-        user_id: user.id,
-        entry_date: entry.entryDate,
-        type: entry.type,
-        kakebo_pillar: entry.kakeboPillar,
-        title: entry.title,
-        amount_cents: entry.amountCents,
-        notes: entry.notes,
-        created_at: entry.createdAt,
-      },
-      { onConflict: 'id' }
-    );
+    const { data, error } = await this.client
+      .from('finance_entries')
+      .select('*')
+      .eq('user_id', user.id)
+      .gte('entry_date', startDate)
+      .lte('entry_date', endDate)
+      .order('entry_date', { ascending: false })
+      .order('created_at', { ascending: false });
 
     if (error) {
+      if (this.isMissingTableError(error)) return new Map();
+      throw new Error(`Errore caricamento storico Kakebo: ${error.message}`);
+    }
+
+    const byMonth = new Map();
+    for (const row of data) {
+      const entry = new FinanceEntry({
+        id: row.id,
+        entryDate: row.entry_date,
+        type: row.type,
+        kakeboPillar: row.kakebo_pillar,
+        categoryName: row.category_name ?? '',
+        title: row.title,
+        amountCents: row.amount_cents,
+        notes: row.notes ?? '',
+        createdAt: row.created_at,
+      });
+      const ym = entry.entryDate.slice(0, 7);
+      if (!byMonth.has(ym)) byMonth.set(ym, []);
+      byMonth.get(ym).push(entry);
+    }
+    return byMonth;
+  }
+
+  async saveEntry(entry) {
+    const user = await this.requireUser();
+    const row = {
+      id: entry.id,
+      user_id: user.id,
+      entry_date: entry.entryDate,
+      type: entry.type,
+      kakebo_pillar: entry.kakeboPillar,
+      category_name: entry.categoryName,
+      title: entry.title,
+      amount_cents: entry.amountCents,
+      notes: entry.notes,
+      created_at: entry.createdAt,
+    };
+
+    const { error } = await this.client
+      .from('finance_entries')
+      .upsert(row, { onConflict: 'id' });
+
+    if (error) {
+      // Fallback difensivo se la colonna category_name non è ancora stata aggiunta con schema_v6
+      if (String(error.message ?? '').includes('category_name')) {
+        delete row.category_name;
+        const retry = await this.client
+          .from('finance_entries')
+          .upsert(row, { onConflict: 'id' });
+        if (!retry.error) return;
+      }
       if (this.isMissingTableError(error)) {
         throw new Error('Esegui prima supabase/schema_v4_kakebo.sql nel SQL Editor di Supabase.');
       }
@@ -242,13 +291,84 @@ export class FinanceCloudService {
   }
 
   // ===========================================================================
-  // 4. REALTIME WEBSOCKET KAKEBO
+  // 4. CATEGORIE PERSONALIZZABILI & TETTI BUDGET (`finance_categories`)
+  // ===========================================================================
+
+  async loadCategories() {
+    const user = await this.requireUser();
+    const { data, error } = await this.client
+      .from('finance_categories')
+      .select('*')
+      .eq('user_id', user.id)
+      .order('kind', { ascending: true })
+      .order('name', { ascending: true });
+
+    if (error) {
+      if (this.isMissingTableError(error)) {
+        console.warn('[FinanceCloud] Tabella finance_categories non ancora creata: esegui supabase/schema_v6_budgets_charts.sql');
+        return null;
+      }
+      throw new Error(`Errore caricamento categorie: ${error.message}`);
+    }
+
+    return data.map(
+      (row) =>
+        new FinanceCategory({
+          id: row.id,
+          kind: row.kind,
+          name: row.name,
+          kakeboPillar: row.kakebo_pillar,
+          monthlyBudgetCents: row.monthly_budget_cents,
+        })
+    );
+  }
+
+  async saveCategory(category) {
+    const user = await this.requireUser();
+    const { error } = await this.client.from('finance_categories').upsert(
+      {
+        id: category.id,
+        user_id: user.id,
+        kind: category.kind,
+        name: category.name,
+        kakebo_pillar: category.kakeboPillar,
+        monthly_budget_cents: category.monthlyBudgetCents,
+      },
+      { onConflict: 'id' }
+    );
+
+    if (error) {
+      if (this.isMissingTableError(error)) {
+        throw new Error('Esegui supabase/schema_v6_budgets_charts.sql su Supabase per salvare le categorie nel cloud.');
+      }
+      throw new Error(`Errore salvataggio categoria: ${error.message}`);
+    }
+  }
+
+  async deleteCategory(categoryId) {
+    const user = await this.requireUser();
+    const { error } = await this.client
+      .from('finance_categories')
+      .delete()
+      .eq('user_id', user.id)
+      .eq('id', categoryId);
+
+    if (error) throw new Error(`Errore eliminazione categoria: ${error.message}`);
+  }
+
+  // ===========================================================================
+  // 5. REALTIME WEBSOCKET KAKEBO
   // ===========================================================================
 
   subscribeToFinanceChanges(userId, onRemoteChange) {
     if (!this.isConfigured || !userId) return () => {};
 
-    const tables = ['finance_entries', 'recurring_subscriptions', 'savings_goals'];
+    const tables = [
+      'finance_entries',
+      'recurring_subscriptions',
+      'savings_goals',
+      'finance_categories',
+    ];
     let channel = this.client.channel(`finance-live-${userId}`);
 
     for (const table of tables) {

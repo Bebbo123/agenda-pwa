@@ -21,11 +21,18 @@ export class KakeboSummary {
    * @param {import('./Subscription.js').Subscription[]} [params.subscriptions=[]]
    * @param {import('./SavingsGoal.js').SavingsGoal[]} [params.savingsGoals=[]]
    */
-  constructor({ yearMonth, entries = [], subscriptions = [], savingsGoals = [] }) {
+  constructor({
+    yearMonth,
+    entries = [],
+    subscriptions = [],
+    savingsGoals = [],
+    categories = [],
+  }) {
     this.yearMonth = yearMonth;
     this.entries = Array.isArray(entries) ? entries : [];
     this.subscriptions = Array.isArray(subscriptions) ? subscriptions : [];
     this.savingsGoals = Array.isArray(savingsGoals) ? savingsGoals : [];
+    this.categories = Array.isArray(categories) ? categories : [];
 
     this.totalIncomeCents = this.entries
       .filter((e) => e.type === FINANCE_TYPES.INCOME)
@@ -71,6 +78,63 @@ export class KakeboSummary {
       };
     });
 
+    // Breakdown delle Entrate per categoria (Stipendio, Freelance, ecc. — mai mescolate alle spese!)
+    const incomeMap = new Map();
+    for (const e of this.entries.filter((item) => item.type === FINANCE_TYPES.INCOME)) {
+      const label = e.categoryName || 'Altre entrate';
+      incomeMap.set(label, (incomeMap.get(label) ?? 0) + e.amountCents);
+    }
+    this.incomeBreakdown = Array.from(incomeMap.entries())
+      .map(([name, amountCents]) => ({
+        name,
+        amountCents,
+        formattedAmount: FinanceEntry.formatCurrency(amountCents),
+        sharePercent:
+          this.totalIncomeCents === 0
+            ? 0
+            : Math.round((amountCents / this.totalIncomeCents) * 100),
+      }))
+      .sort((a, b) => b.amountCents - a.amountCents);
+
+    // Budget personalizzati per categoria di spesa (es. Spettacoli max 80€ -> spesi 60€ -> 75%)
+    this.categoryBudgets = this.categories
+      .filter((c) => c.kind === 'expense')
+      .map((cat) => {
+        const spentCents = this.entries
+          .filter(
+            (e) =>
+              e.type === FINANCE_TYPES.EXPENSE &&
+              e.categoryName.toLowerCase() === cat.name.toLowerCase()
+          )
+          .reduce((sum, e) => sum + e.amountCents, 0);
+
+        const budgetCents = cat.monthlyBudgetCents;
+        const remainingCents = budgetCents - spentCents;
+        const rawPercent =
+          budgetCents > 0 ? Math.round((spentCents / budgetCents) * 100) : 0;
+        const barPercent = Math.min(100, rawPercent);
+
+        let status = 'ok';
+        if (budgetCents > 0 && spentCents > budgetCents) status = 'over';
+        else if (budgetCents > 0 && rawPercent >= 80) status = 'warn';
+
+        return {
+          id: cat.id,
+          name: cat.name,
+          kakeboPillar: cat.kakeboPillar,
+          pillarLabel: KAKEBO_LABELS[cat.kakeboPillar] ?? '',
+          budgetCents,
+          spentCents,
+          remainingCents,
+          rawPercent,
+          barPercent,
+          status,
+          formattedBudget: FinanceEntry.formatCurrency(budgetCents),
+          formattedSpent: FinanceEntry.formatCurrency(spentCents),
+          formattedRemaining: FinanceEntry.formatCurrency(Math.abs(remainingCents)),
+        };
+      });
+
     // Impatto totale abbonamenti attivi (mensile e annuale)
     const activeSubs = this.subscriptions.filter((s) => s.isActive);
     this.activeSubscriptionsCount = activeSubs.length;
@@ -112,5 +176,39 @@ export class KakeboSummary {
 
   get formattedSubsYearly() {
     return FinanceEntry.formatCurrency(this.subscriptionsYearlyCents);
+  }
+
+  /**
+   * Costruisce la serie storica degli ultimi `monthsCount` mesi (fino a `endYearMonth`)
+   * per il grafico dell'andamento Entrate vs Spese vs Risparmio.
+   */
+  static buildMonthlyTrend(entriesByMonth, endYearMonth, monthsCount = 6) {
+    const [endY, endM] = endYearMonth.split('-').map(Number);
+    const shortMonthFmt = new Intl.DateTimeFormat('it-IT', { month: 'short' });
+    const points = [];
+
+    for (let offset = monthsCount - 1; offset >= 0; offset--) {
+      const d = new Date(endY, endM - 1 - offset, 1);
+      const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      const list = entriesByMonth.get(ym) ?? [];
+
+      const incomeCents = list
+        .filter((e) => e.type === FINANCE_TYPES.INCOME)
+        .reduce((s, e) => s + e.amountCents, 0);
+      const expenseCents = list
+        .filter((e) => e.type === FINANCE_TYPES.EXPENSE)
+        .reduce((s, e) => s + e.amountCents, 0);
+      const savingsCents = incomeCents - expenseCents;
+
+      points.push({
+        yearMonth: ym,
+        label: shortMonthFmt.format(d).replace('.', ''),
+        incomeCents,
+        expenseCents,
+        savingsCents,
+      });
+    }
+
+    return points;
   }
 }

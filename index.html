@@ -290,72 +290,107 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- WORKSPACE SALUTE: IDRATAZIONE + MACROS + PRODOTTI + SCANNER BARCODE   -->
+  <!-- WORKSPACE SALUTE: IDRATAZIONE + MACROS + ANDAMENTO 7GG + SCANNER      -->
   <!-- ===================================================================== -->
   <div class="health-shell workspace-view" id="workspace-health" data-workspace="health" hidden>
-    <div class="health-col">
-      <!-- Barra data & Target -->
+    <!-- Header data + Sub-navigazione pulita -->
+    <div class="workspace-subhead">
       <div class="health-day-bar">
         <div class="date-heading">
-          <span class="date-kicker">SALUTE &amp; MACROS</span>
+          <span class="date-kicker">SALUTE · 養生</span>
           <h2 class="date-title" id="health-date-title">—</h2>
         </div>
         <div class="date-nav">
           <button type="button" class="btn" id="btn-health-prev" aria-label="Giorno precedente">‹</button>
           <button type="button" class="btn" id="btn-health-today">Oggi</button>
           <button type="button" class="btn" id="btn-health-next" aria-label="Giorno successivo">›</button>
-          <button type="button" class="btn" id="btn-health-targets" aria-label="Imposta target">⚙</button>
+          <button type="button" class="btn" id="btn-health-targets" title="Personalizza Target">Target</button>
         </div>
       </div>
 
-      <!-- Card Idratazione Giornaliera -->
-      <section class="panel-card" aria-label="Idratazione giornaliera">
+      <nav class="section-subtabs" id="health-subtabs" role="tablist">
+        <button type="button" class="subtab-btn subtab-btn--active" data-health-subtab="today">Oggi</button>
+        <button type="button" class="subtab-btn" data-health-subtab="trend">Andamento 7gg</button>
+        <button type="button" class="subtab-btn" data-health-subtab="library">Libreria Prodotti</button>
+      </nav>
+    </div>
+
+    <!-- SEZIONE 1: OGGI (Idratazione + Macros + Pasti) -->
+    <div class="section-grid-2" data-health-section="today">
+      <div class="health-col">
+        <section class="panel-card" aria-label="Idratazione giornaliera">
+          <div class="section-label">
+            <span>Idratazione · 水</span>
+            <span class="water-goal-label tabular" id="water-goal-label">Obiettivo 2,50 L · 0%</span>
+          </div>
+          <div class="water-hero">
+            <span class="water-amount tabular" id="water-amount">0,00 L</span>
+          </div>
+          <div class="progress-track">
+            <div class="water-bar-fill" id="water-bar-fill" style="width: 0%"></div>
+          </div>
+          <div class="water-buttons tabular" id="water-buttons">
+            <button type="button" class="water-btn" data-water-ml="250">+250 ml</button>
+            <button type="button" class="water-btn" data-water-ml="500">+500 ml</button>
+            <button type="button" class="water-btn" data-water-ml="750">+750 ml</button>
+            <button type="button" class="water-btn" data-action="undo-water">↩ Annulla</button>
+          </div>
+        </section>
+
+        <section class="panel-card" aria-label="Macros giornalieri">
+          <div class="section-label">
+            <span>Macros giornalieri</span>
+            <button type="button" class="btn btn-compact" id="btn-customize-macros">Personalizza Macros</button>
+          </div>
+          <div class="kcal-hero">
+            <span class="kcal-big tabular" id="kcal-big">0 / 2200 kcal</span>
+            <span class="kcal-remaining tabular" id="kcal-remaining">Restanti: 2200 kcal</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="kcal-bar-fill" style="width: 0%"></div>
+          </div>
+          <div class="macro-grid tabular" id="macro-grid"></div>
+
+          <div class="health-action-row">
+            <button type="button" class="btn btn-primary" id="btn-open-scanner">Scansiona Barcode</button>
+            <button type="button" class="btn" id="btn-open-new-product">+ Prodotto manuale</button>
+          </div>
+        </section>
+      </div>
+
+      <div class="health-col">
+        <section class="panel-card" aria-label="Diario pasti">
+          <div class="section-label">
+            <span>Diario Pasti</span>
+            <span>Oggi</span>
+          </div>
+          <div class="meal-groups" id="meal-groups"></div>
+        </section>
+      </div>
+    </div>
+
+    <!-- SEZIONE 2: ANDAMENTO 7 GIORNI (Grafico SVG + Medie) -->
+    <div class="health-col" data-health-section="trend" hidden>
+      <section class="panel-card" aria-label="Andamento Salute 7 giorni">
         <div class="section-label">
-          <span>Idratazione · 水</span>
-          <span class="water-goal-label tabular" id="water-goal-label">Obiettivo 2,50 L · 0%</span>
+          <span>Andamento ultimi 7 giorni</span>
+          <span>Con linea Target</span>
         </div>
-        <div class="water-hero">
-          <span class="water-amount tabular" id="water-amount">0,00 L</span>
+        <div class="trend-avg-strip tabular" id="health-trend-avg"></div>
+        <div class="filter-chips filter-chips--3" id="health-trend-switcher">
+          <button type="button" class="filter-chip filter-chip--active" data-trend-metric="kcal">Calorie</button>
+          <button type="button" class="filter-chip" data-trend-metric="protein">Proteine</button>
+          <button type="button" class="filter-chip" data-trend-metric="water">Acqua</button>
         </div>
-        <div class="progress-track">
-          <div class="water-bar-fill" id="water-bar-fill" style="width: 0%"></div>
-        </div>
-        <div class="water-buttons tabular" id="water-buttons">
-          <button type="button" class="water-btn" data-water-ml="250">+250 ml</button>
-          <button type="button" class="water-btn" data-water-ml="500">+500 ml</button>
-          <button type="button" class="water-btn" data-water-ml="750">+750 ml</button>
-          <button type="button" class="water-btn" data-action="undo-water">↩ Annulla</button>
-        </div>
-      </section>
-
-      <!-- Card Macros & Diario Pasti -->
-      <section class="panel-card" aria-label="Macros giornalieri">
-        <div class="section-label">
-          <span>Macros &amp; Diario Pasti</span>
-          <span class="kcal-remaining tabular" id="kcal-remaining">Restanti: 2200 kcal</span>
-        </div>
-        <div class="kcal-hero">
-          <span class="kcal-big tabular" id="kcal-big">0 / 2200 kcal</span>
-        </div>
-        <div class="progress-track">
-          <div class="progress-fill" id="kcal-bar-fill" style="width: 0%"></div>
-        </div>
-        <div class="macro-grid tabular" id="macro-grid"></div>
-
-        <div class="health-action-row">
-          <button type="button" class="btn btn-primary" id="btn-open-scanner">Scansiona Barcode</button>
-          <button type="button" class="btn" id="btn-open-new-product">+ Prodotto manuale</button>
-        </div>
-
-        <div class="meal-groups" id="meal-groups"></div>
+        <div class="chart-box" id="health-trend-chart"></div>
       </section>
     </div>
 
-    <!-- Colonna destra: Libreria Prodotti + Ricerca Open Food Facts -->
-    <aside class="health-col">
+    <!-- SEZIONE 3: LIBRERIA PRODOTTI + OPEN FOOD FACTS -->
+    <div class="health-col" data-health-section="library" hidden>
       <section class="panel-card" aria-label="Libreria Prodotti">
         <div class="section-label">
-          <span>Prodotti &amp; Open Food Facts</span>
+          <span>Libreria Prodotti &amp; Open Food Facts</span>
           <span class="tabular" id="products-count">0 salvati</span>
         </div>
         <form class="product-search-bar" id="product-search-form">
@@ -371,18 +406,18 @@
         </form>
         <div class="product-list" id="product-list"></div>
       </section>
-    </aside>
+    </div>
   </div>
 
   <!-- ===================================================================== -->
-  <!-- WORKSPACE KAKEBO: ENTRATE, SPESE, ABBONAMENTI & PIANO DI ACCUMULO     -->
+  <!-- WORKSPACE KAKEBO: PANORAMICA · BUDGET & CATEGORIE · PAC & FISSI       -->
   <!-- ===================================================================== -->
   <div class="kakebo-shell workspace-view" id="workspace-kakebo" data-workspace="kakebo" hidden>
-    <div class="kakebo-col">
-      <!-- Header mese + Nuovo movimento -->
+    <!-- Header mese + Sub-navigazione pulita -->
+    <div class="workspace-subhead">
       <div class="health-day-bar">
         <div class="date-heading">
-          <span class="date-kicker">KAKEBO &amp; BILANCIO</span>
+          <span class="date-kicker">KAKEBO · 家計簿</span>
           <h2 class="date-title" id="kakebo-month-title">—</h2>
         </div>
         <div class="date-nav">
@@ -393,53 +428,104 @@
         </div>
       </div>
 
-      <!-- 4 KPI Kakebo -->
-      <div class="kakebo-kpi-grid tabular" id="kakebo-kpi-grid"></div>
-
-      <!-- 4 Pilastri Kakebo -->
-      <section class="panel-card" aria-label="Pilastri Kakebo">
-        <div class="section-label">
-          <span>Come spendi (4 Pilastri Kakebo)</span>
-          <span>% sulle spese</span>
-        </div>
-        <div class="pillar-list" id="kakebo-pillar-list"></div>
-      </section>
-
-      <!-- Lista Movimenti del mese -->
-      <section class="panel-card" aria-label="Movimenti del mese">
-        <div class="section-label">
-          <span>Movimenti del mese</span>
-          <span class="tabular" id="kakebo-entry-count">0 voci</span>
-        </div>
-        <div class="filter-chips" id="kakebo-filter-chips">
-          <button type="button" class="filter-chip filter-chip--active" data-fin-filter="all">Tutti</button>
-          <button type="button" class="filter-chip" data-fin-filter="income">Entrate</button>
-          <button type="button" class="filter-chip" data-fin-filter="expense">Spese</button>
-          <button type="button" class="filter-chip" data-fin-filter="saving">PAC</button>
-        </div>
-        <div class="entry-list" id="kakebo-entry-list"></div>
-      </section>
+      <nav class="section-subtabs" id="kakebo-subtabs" role="tablist">
+        <button type="button" class="subtab-btn subtab-btn--active" data-kakebo-subtab="overview">Panoramica</button>
+        <button type="button" class="subtab-btn" data-kakebo-subtab="budgets">Budget &amp; Categorie</button>
+        <button type="button" class="subtab-btn" data-kakebo-subtab="pac">PAC &amp; Abbonamenti</button>
+      </nav>
     </div>
 
-    <!-- Colonna destra: Piano di Accumulo (PAC) + Abbonamenti -->
-    <aside class="kakebo-col">
-      <section class="panel-card" aria-label="Piano di Accumulo">
-        <div class="section-label">
-          <span>Piano di Accumulo (PAC)</span>
-          <button type="button" class="btn btn-compact" id="btn-kakebo-new-pac">+ Obiettivo</button>
-        </div>
-        <div class="pac-list" id="kakebo-pac-list"></div>
-      </section>
+    <!-- SEZIONE 1: PANORAMICA (KPI + Grafico 6 Mesi + Pilastri/Entrate + Movimenti) -->
+    <div class="kakebo-section" data-kakebo-section="overview">
+      <div class="kakebo-kpi-grid tabular" id="kakebo-kpi-grid"></div>
 
-      <section class="panel-card" aria-label="Abbonamenti e spese fisse">
-        <div class="section-label">
-          <span>Abbonamenti &amp; Spese fisse</span>
-          <button type="button" class="btn btn-compact" id="btn-kakebo-new-sub">+ Aggiungi</button>
+      <div class="section-grid-2">
+        <div class="kakebo-col">
+          <section class="panel-card" aria-label="Grafico andamento 6 mesi">
+            <div class="section-label">
+              <span>Andamento ultimi 6 mesi</span>
+              <span>Entrate · Spese · Risparmio</span>
+            </div>
+            <div class="chart-box" id="kakebo-trend-chart"></div>
+          </section>
+
+          <section class="panel-card" aria-label="Pilastri Kakebo">
+            <div class="section-label">
+              <span>Distribuzione Spese (4 Pilastri)</span>
+              <span>% sul totale</span>
+            </div>
+            <div class="pillar-list" id="kakebo-pillar-list"></div>
+          </section>
+
+          <section class="panel-card" aria-label="Origine Entrate">
+            <div class="section-label">
+              <span>Origine Entrate</span>
+              <span>Separate dalle spese</span>
+            </div>
+            <div class="income-breakdown" id="kakebo-income-breakdown"></div>
+          </section>
         </div>
-        <div class="subs-summary-banner" id="kakebo-subs-banner"></div>
-        <div class="subs-list" id="kakebo-subs-list"></div>
-      </section>
-    </aside>
+
+        <div class="kakebo-col">
+          <section class="panel-card" aria-label="Movimenti del mese">
+            <div class="section-label">
+              <span>Movimenti del mese</span>
+              <span class="tabular" id="kakebo-entry-count">0 voci</span>
+            </div>
+            <div class="filter-chips" id="kakebo-filter-chips">
+              <button type="button" class="filter-chip filter-chip--active" data-fin-filter="all">Tutti</button>
+              <button type="button" class="filter-chip" data-fin-filter="income">Entrate</button>
+              <button type="button" class="filter-chip" data-fin-filter="expense">Spese</button>
+              <button type="button" class="filter-chip" data-fin-filter="saving">PAC</button>
+            </div>
+            <div class="entry-list" id="kakebo-entry-list"></div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <!-- SEZIONE 2: BUDGET & CATEGORIE PERSONALIZZABILI -->
+    <div class="kakebo-section" data-kakebo-section="budgets" hidden>
+      <div class="section-grid-2">
+        <section class="panel-card" aria-label="Limiti massimi di spesa">
+          <div class="section-label">
+            <span>Limiti Spesa Mensili (Budget Cap)</span>
+            <button type="button" class="btn btn-primary btn-compact" id="btn-kakebo-new-cat">+ Categoria</button>
+          </div>
+          <div class="budget-list" id="kakebo-budget-list"></div>
+        </section>
+
+        <section class="panel-card" aria-label="Categorie di Entrata">
+          <div class="section-label">
+            <span>Categorie di Entrata</span>
+            <span>Stipendio, Extra, ecc.</span>
+          </div>
+          <div class="income-cat-list" id="kakebo-income-cat-list"></div>
+        </section>
+      </div>
+    </div>
+
+    <!-- SEZIONE 3: PAC & ABBONAMENTI -->
+    <div class="kakebo-section" data-kakebo-section="pac" hidden>
+      <div class="section-grid-2">
+        <section class="panel-card" aria-label="Piano di Accumulo">
+          <div class="section-label">
+            <span>Piano di Accumulo (PAC)</span>
+            <button type="button" class="btn btn-compact" id="btn-kakebo-new-pac">+ Obiettivo</button>
+          </div>
+          <div class="pac-list" id="kakebo-pac-list"></div>
+        </section>
+
+        <section class="panel-card" aria-label="Abbonamenti e spese fisse">
+          <div class="section-label">
+            <span>Abbonamenti &amp; Spese fisse</span>
+            <button type="button" class="btn btn-compact" id="btn-kakebo-new-sub">+ Aggiungi</button>
+          </div>
+          <div class="subs-summary-banner" id="kakebo-subs-banner"></div>
+          <div class="subs-list" id="kakebo-subs-list"></div>
+        </section>
+      </div>
+    </div>
   </div>
 
   <!-- ===================================================================== -->
@@ -791,6 +877,10 @@
           <label class="field-label" for="target-fat">Grassi (g)</label>
           <input type="number" inputmode="numeric" step="5" min="10" max="300" id="target-fat" class="input tabular" required />
         </div>
+        <div class="macro-calc-bar">
+          <span class="template-desc tabular" id="target-auto-kcal">Da macros: 2150 kcal</span>
+          <button type="button" class="btn btn-compact" id="btn-calc-kcal">Usa come target Kcal</button>
+        </div>
         <div class="modal-footer">
           <div class="modal-footer-right">
             <button type="button" class="btn btn-ghost" id="btn-cancel-targets">Annulla</button>
@@ -818,15 +908,19 @@
               <option value="saving">Versamento PAC</option>
             </select>
           </div>
-          <div class="field" id="fin-pillar-wrap">
-            <label class="field-label" for="fin-pillar">Pilastro Kakebo</label>
-            <select id="fin-pillar" class="select">
-              <option value="survival">Necessità</option>
-              <option value="optional">Desideri / Sfizi</option>
-              <option value="culture">Cultura / Sport</option>
-              <option value="extra">Imprevisti / Extra</option>
-            </select>
+          <div class="field" id="fin-category-wrap">
+            <label class="field-label" for="fin-category" id="fin-category-label">Categoria Spesa</label>
+            <select id="fin-category" class="select"></select>
           </div>
+        </div>
+        <div class="field" id="fin-pillar-wrap">
+          <label class="field-label" for="fin-pillar">Pilastro Kakebo (solo per spese)</label>
+          <select id="fin-pillar" class="select">
+            <option value="survival">Necessità</option>
+            <option value="optional">Desideri / Sfizi</option>
+            <option value="culture">Cultura / Sport</option>
+            <option value="extra">Imprevisti / Extra</option>
+          </select>
         </div>
         <div class="field">
           <label class="field-label" for="fin-title">Descrizione</label>
@@ -851,6 +945,54 @@
           <div class="modal-footer-right">
             <button type="button" class="btn btn-ghost" id="btn-cancel-fin-entry">Annulla</button>
             <button type="submit" class="btn btn-primary">Salva movimento</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE CATEGORIA PERSONALIZZABILE & LIMITE BUDGET (KAKEBO) -->
+  <div class="modal-backdrop" id="finance-category-modal" hidden role="dialog" aria-modal="true" aria-labelledby="fin-cat-modal-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 class="modal-title" id="fin-cat-modal-title">Nuova Categoria &amp; Budget</h2>
+        <button type="button" class="btn btn-ghost" id="btn-close-fin-cat" aria-label="Chiudi">✕</button>
+      </div>
+      <form class="form-grid" id="finance-category-form" novalidate>
+        <input type="hidden" id="fin-cat-id" />
+        <div class="form-row-2">
+          <div class="field">
+            <label class="field-label" for="fin-cat-kind">Tipo categoria</label>
+            <select id="fin-cat-kind" class="select">
+              <option value="expense" selected>Spesa (con limite)</option>
+              <option value="income">Entrata (Stipendio / Extra)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="fin-cat-name">Nome categoria</label>
+            <input type="text" id="fin-cat-name" class="input" placeholder="Es. Spettacoli / Stipendio" required />
+          </div>
+        </div>
+        <div class="form-row-2" id="fin-cat-expense-fields">
+          <div class="field">
+            <label class="field-label" for="fin-cat-pillar">Pilastro Kakebo</label>
+            <select id="fin-cat-pillar" class="select">
+              <option value="survival">Necessità</option>
+              <option value="optional" selected>Desideri / Sfizi</option>
+              <option value="culture">Cultura / Sport</option>
+              <option value="extra">Imprevisti / Extra</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="fin-cat-budget">Limite massimo (€ / mese)</label>
+            <input type="number" inputmode="decimal" step="5" min="0" id="fin-cat-budget" class="input tabular" placeholder="Es. 80 (0 = nessun tetto)" />
+          </div>
+        </div>
+        <div class="form-error" id="fin-cat-error" hidden></div>
+        <div class="modal-footer">
+          <div class="modal-footer-right">
+            <button type="button" class="btn btn-ghost" id="btn-cancel-fin-cat">Annulla</button>
+            <button type="submit" class="btn btn-primary">Salva categoria</button>
           </div>
         </div>
       </form>
